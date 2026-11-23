@@ -314,7 +314,16 @@
     };
 
     function importContent(data) {
-      var r = $library.import(data);
+      var r = $library.import(data), mib, j;
+      if (r === -2) {
+        // a quest of the game itself (e.g. m10101.1BBFD18E extracted from quest01.arc): it becomes a custom quest,
+        // with its ID chosen automatically when it is sent to the game
+        try { mib = $mib.decrypt(data); j = mib && $mib.parse(mib); } catch (e) { j = null; }
+        if (j && j.quest_id > 0 && j.quest_id < 6e4) {
+          r = $library.insert($citra.core.setMibQuestId(mib, 0));
+          if (r === 1) { libFlash("green", s._("BASE_IMPORTED_AS_CUSTOM") + " (" + j.quest_id + ")"); return r; }
+        }
+      }
       if (r === -1) { s.error = "INVALID_FILE"; }
       else if (r === -2) { s.error = "INVALID_QUEST_ID"; }
       return r;

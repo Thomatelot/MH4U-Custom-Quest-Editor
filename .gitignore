@@ -26,6 +26,9 @@ constants.json
 # ---- Your own data (backups, exported quests and libraries) ----
 Backups/
 Library_Backups/
+Base_Game_Mod/
+*.1BBFD18E
+*.orig
 *.mib
 *.cmib
 *.otb
@@ -35,6 +38,8 @@ Library_Backups/
 *.zip
 *.exe.old
 *.exe.new
+/Previous versions/
+*.switch
 *.tmp-mh4uqe
 
 # ---- Python / Node / tools / OS ----

@@ -44,6 +44,117 @@
         <div class="ui small green button" style="margin-top: 8px" ng-click="restart()"><i class="repeat icon"></i>{{_('UPD_RESTART')}}</div>
         <p class="citra-note" style="margin-top: 6px">{{_('UPD_RESTART_HELP')}}</p>
       </div>
+
+      <!-- previous versions -->
+      <div id="previous" style="margin-top: 12px" ng-if="can_self_update">
+        <b>{{_('PREV_TITLE')}}</b>
+        <span ng-if="!prev.list.length" class="citra-note">&nbsp;{{_('PREV_NONE')}}</span>
+        <table ng-if="prev.list.length" class="ui very basic compact small table" style="margin-top: 4px">
+          <tr ng-repeat="p in prev.list">
+            <td class="collapsing"><b>{{p.version}}</b></td>
+            <td class="citra-path">{{fmt_date(p.date)}} &mdash; {{mb(p.size)}} MB</td>
+            <td class="right aligned"><div class="ui mini orange basic button" ng-class="{disabled: prev.state === 'done'}" ng-click="ask_switch(p)"><i class="undo icon"></i>{{_('PREV_SWITCH')}} {{p.version}}</div></td>
+          </tr>
+        </table>
+        <div ng-if="prev.ask" class="ui small warning message">
+          <p>{{_('PREV_ASK')}} <b>{{prev.ask.version}}</b></p>
+          <p class="citra-note">{{_('PREV_ASK_NOTE')}}</p>
+          <div class="ui small orange button" ng-click="switch_version(prev.ask)">{{_('PREV_SWITCH')}} {{prev.ask.version}}</div>
+          <div class="ui small button" ng-click="prev.ask = null">{{_('CANCEL')}}</div>
+        </div>
+        <div ng-if="prev.state === 'error'" class="ui small negative message">{{prev.error}}</div>
+        <div ng-if="prev.state === 'done'" class="ui small positive message">
+          <div class="header">{{_('PREV_DONE')}} {{prev.version}}</div>
+          <div class="ui small green button" style="margin-top: 8px" ng-click="restart()"><i class="repeat icon"></i>{{_('UPD_RESTART')}}</div>
+        </div>
+        <p class="citra-note" style="margin-top: 4px">{{_('PREV_HELP')}}</p>
+      </div>
+    </div>
+
+    <!-- maintenance -->
+    <div class="ui segment" id="maintenance" style="max-width: 760px; margin: 0 auto 20px; text-align: left">
+      <input id="keepDirDialog" style="display:none" type="file" nwdirectory />
+      <h4 style="margin: 0 0 8px"><i class="wrench icon"></i> {{_('MT_TITLE')}}</h4>
+
+      <div class="mt-block">
+        <b>{{_('MT_CLEAN')}}</b>
+        <p class="citra-note">{{_('MT_CLEAN_HELP')}}</p>
+        <div ng-if="clean_info.citraOk && clean_info.oldest" class="citra-note">{{_('MT_OLDEST')}} <code>{{clean_info.oldest.name}}</code></div>
+        <div ng-if="clean_info.citraOk && !clean_info.oldest" class="citra-note">{{_('MT_NO_BACKUP')}}</div>
+        <div ng-if="!clean_info.citraOk" class="citra-note">{{_('CITRA_NOT_FOUND')}}</div>
+        <div ng-if="clean_info.mods" class="citra-note">{{_('MT_MODS_FOUND')}}</div>
+        <div class="ui small orange button" style="margin-top: 6px" ng-class="{disabled: !(clean_info.oldest || clean_info.mods) || mt.step === 'ask'}" ng-click="mt_ask('clean')"><i class="eraser icon"></i>{{_('MT_CLEAN')}}...</div>
+      </div>
+
+      <div class="mt-block">
+        <b>{{_('MT_UNINSTALL')}}</b>
+        <p class="citra-note">{{_('MT_UNINSTALL_HELP')}}</p>
+        <div class="ui small red basic button" ng-class="{disabled: mt.step === 'ask'}" ng-click="mt_ask('uninstall')"><i class="trash icon"></i>{{_('MT_UNINSTALL')}}...</div>
+      </div>
+
+      <div ng-if="mt.step === 'ask' && mt.kind === 'clean'" class="ui small warning message">
+        <div class="header">{{_('MT_CLEAN')}}</div>
+        <ul class="list">
+          <li ng-if="clean_info.oldest">{{_('MT_CLEAN_STEP1')}} <code>{{clean_info.oldest.name}}</code></li>
+          <li ng-if="clean_info.oldest">{{_('MT_CLEAN_STEP2')}}</li>
+          <li>{{_('MT_CLEAN_STEP3')}}</li>
+        </ul>
+        <p class="citra-note">{{_('MT_CLEAN_NOTE')}}</p>
+        <div class="ui small orange button" ng-click="mt_run_clean()">{{_('MT_CLEAN')}}</div>
+        <div class="ui small button" ng-click="mt_cancel()">{{_('CANCEL')}}</div>
+      </div>
+
+      <div ng-if="mt.step === 'ask' && mt.kind === 'uninstall'" class="ui small warning message">
+        <div class="header">{{_('MT_UNINSTALL')}}</div>
+        <ol class="list">
+          <li>{{_('MT_UN_STEP1')}}</li>
+          <li>{{_('MT_UN_STEP2')}}</li>
+          <li>{{_('MT_UN_STEP3')}}</li>
+          <li>{{_('MT_UN_STEP4')}}</li>
+          <li>{{_('MT_UN_STEP5')}}</li>
+        </ol>
+        <div class="ui form" style="margin: 6px 0">
+          <div class="field">
+            <label>{{_('MT_KEEP_DIR')}}</label>
+            <div class="ui action input">
+              <input type="text" readonly value="{{mt.keep_dir}}">
+              <div class="ui button" ng-click="mt_browse()"><i class="folder open icon"></i>{{_('SETTINGS_BROWSE')}}</div>
+            </div>
+          </div>
+        </div>
+        <div class="ui small red button" ng-click="mt_run_uninstall()"><i class="trash icon"></i>{{_('MT_UNINSTALL_GO')}}</div>
+        <div class="ui small button" ng-click="mt_cancel()">{{_('CANCEL')}}</div>
+      </div>
+
+      <div ng-if="mt.step === 'error'" class="ui small negative message">{{mt.error}}</div>
+      <div ng-if="mt.step === 'done' && mt.kind === 'clean'" class="ui small positive message">
+        <i class="close icon" ng-click="mt_cancel()"></i>
+        <div class="header">{{_('MT_CLEAN_DONE')}}</div>
+        <div ng-if="mt.r.restored">{{_('MT_RESTORED')}} <code>{{mt.r.restored}}</code></div>
+        <div ng-if="mt.r.safety">{{_('MT_SAFETY')}} <code>{{mt.r.safety}}</code></div>
+        <div ng-if="mt.r.mods">{{_('MT_MODS_REMOVED')}} {{mt.r.mods.removed.length}}<span ng-if="mt.r.mods.kept.length"> &mdash; {{_('BASE_KEPT_CHANGED')}} {{mt.r.mods.kept.join(', ')}}</span></div>
+      </div>
+    </div>
+
+    <!-- after the complete cleaner: nothing else can be done but closing the editor -->
+    <div ng-if="mt.step === 'done' && mt.kind === 'uninstall'" class="xt-ov">
+      <div class="xt-box small" style="width: 620px">
+        <div class="header">{{_('MT_UN_DONE')}}</div>
+        <div class="content">
+          <p>{{_('MT_UN_KEPT')}}</p>
+          <p><code>{{mt.r.dest}}</code></p>
+          <ul class="list">
+            <li>{{_('MT_UN_LIB')}} {{mt.r.library.quests}} / {{mt.r.library.palicos}}</li>
+            <li>{{_('MT_UN_INGAME')}} {{mt.r.ingame.files}} / {{mt.r.ingame.quests}}</li>
+            <li ng-if="mt.r.moved.length">{{_('MT_UN_MOVED')}} {{mt.r.moved.join(', ')}}</li>
+            <li>{{mt.r.clean.restored ? _('MT_RESTORED') + ' ' + mt.r.clean.restored : _('MT_NO_BACKUP')}}</li>
+            <li ng-if="mt.r.clean.mods">{{_('MT_MODS_REMOVED')}} {{mt.r.clean.mods.removed.length}}</li>
+          </ul>
+          <p><b>{{_('MT_UN_LAST')}}</b></p>
+          <p class="citra-note" ng-if="!mt.r.profile">{{_('MT_UN_NO_PROFILE')}}</p>
+        </div>
+        <div class="actions"><div class="ui green button" ng-click="mt_quit()"><i class="power icon"></i>{{_('MT_UN_QUIT')}}</div></div>
+      </div>
     </div>
 
     <h4 style="margin-bottom:0">{{_('SPECIAL_THANKS')}}</h4>
@@ -95,6 +206,24 @@
       <div class="inline field ui checkbox">
         <input type="checkbox" id="autobackup" ng-model="settings.citra_auto_backup">
         <label for="autobackup">{{_('SETTINGS_AUTO_BACKUP')}}</label>
+      </div>
+      <div class="field" id="romfs-setting">
+        <input id="romfsDialog" style="display:none" type="file" nwdirectory />
+        <label>{{_('SETTINGS_ROMFS')}}</label>
+        <div class="ui action input">
+          <input type="text" readonly value="{{romfs.ok ? romfs.romfs + (romfs.auto ? '  (' + _('SETTINGS_AUTO') + ')' : '') : (romfs_dir || _('BASE_ERR_NO_ROMFS'))}}">
+          <div class="ui button" ng-click="browse_romfs()"><i class="folder open icon"></i>{{_('SETTINGS_BROWSE')}}</div>
+          <div class="ui button" ng-click="auto_romfs()" ng-class="{disabled: !romfs_dir}">{{_('SETTINGS_AUTO')}}</div>
+        </div>
+        <p ng-if="!romfs.ok && romfs_dir" class="citra-note orange-note">{{_(romfs.error)}}</p>
+        <p class="citra-note">{{_('SETTINGS_ROMFS_HELP')}}</p>
+      </div>
+      <div class="field">
+        <label>{{_('SETTINGS_TITLE_ID')}}</label>
+        <select class="ui compact dropdown" ng-model="base_tid" ng-change="set_tid(base_tid)" style="max-width: 420px">
+          <option value="">{{_('SETTINGS_AUTO')}} ({{tid.id}} &mdash; {{tid.region}})</option>
+          <option ng-repeat="(id, region) in tids" value="{{id}}">{{id}} &mdash; {{region}}</option>
+        </select>
       </div>
       <div class="field">
         <label>{{_('SETTINGS_BACKUP_DIR')}}</label>

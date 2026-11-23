@@ -19,7 +19,8 @@ OUT = os.path.normpath(os.path.join(HERE, "..", "..", "docs", "GUIDE.md"))
 BASE = "http://localhost:8765/index.html"
 CHROME = sys.argv[sys.argv.index("--chrome") + 1] if "--chrome" in sys.argv else None
 SECTIONS = [("stats", "How strong is a monster?"), ("monsters", "Monsters"), ("special", "The Special field"),
-            ("ids", "Quest IDs"), ("maps", "Maps"), ("hidden", "Hidden parameters")]
+            ("ids", "Quest IDs"), ("maps", "Maps"), ("hidden", "Hidden parameters"),
+            ("base", "Base game quests")]
 
 # DOM -> markdown, run in the page on the section's container
 TO_MD = r"""

@@ -1,0 +1,126 @@
+<div style="padding: 14px" id="basegame">
+  <input id="romfsDirDialog" style="display:none" type="file" nwdirectory />
+  <input id="baseExportDialog" style="display:none" type="file" nwsaveas="{{export_name}}" />
+  <input id="baseImportDialog" style="display:none" type="file" />
+  <input id="openMibDialog" style="display:none" type="file" />
+
+  <div class="ui segment">
+    <a href="#/library" class="ui tiny button" style="position: absolute; top: 6px; left: 6px"><i class="chevron left icon"></i>{{_('BACK')}}</a>
+    <h1 style="margin-left: 70px; margin-top: 0">{{_('BASE_TITLE')}} <span class="citra-sub">{{_('BASE_SUBTITLE')}}</span></h1>
+
+    <!-- game files -->
+    <div ng-if="!st.info.ok" class="ui warning message">
+      <div class="header">{{_(st.info.error || 'BASE_ERR_NO_ROMFS')}}</div>
+      <p ng-if="st.info.chosen" class="citra-path">{{st.info.chosen}}</p>
+      <p>{{_('BASE_ROMFS_HELP')}}</p>
+      <div ng-repeat="e in st.errors" class="ui tiny red label">{{e}}</div>
+      <div class="ui small primary button" style="margin-top: 6px" ng-click="choose_romfs()"><i class="folder open icon"></i>{{_('BASE_CHOOSE_ROMFS')}}</div>
+    </div>
+
+    <div ng-if="st.info.ok" class="citra-status">
+      <i class="green check circle icon"></i><b>{{_('BASE_GAME_FILES')}}</b> {{st.list.length}} {{_('BASE_QUESTS')}}
+      <a href="" class="citra-sub" ng-click="choose_romfs()" style="font-size: 0.85em">({{_('BASE_CHANGE')}})</a>
+      <div class="citra-path">{{st.info.romfs}}</div>
+      <div><b>{{_('BASE_TITLE_ID')}}</b> {{title.id}} &mdash; {{title.region}} <span class="citra-path">({{title_source()}})</span></div>
+      <div ng-repeat="e in st.errors" class="ui tiny red label">{{e}}</div>
+    </div>
+
+    <!-- the mod in Citra -->
+    <div ng-if="st.info.ok" class="base-mod">
+      <div ng-if="inst && !inst.citra" class="ui small warning message">{{_('BASE_NO_CITRA')}} <a href="#/settings">{{_('SETTINGS')}}</a></div>
+      <div ng-if="inst.citra">
+        <b>{{_('BASE_CITRA_MOD')}}</b>
+        <span ng-if="!inst.installed" class="ui small label">{{_('BASE_NOT_INSTALLED')}}</span>
+        <span ng-if="inst.installed && inst.upToDate" class="ui small green label"><i class="check icon"></i>{{_('BASE_UP_TO_DATE')}}</span>
+        <span ng-if="inst.installed && !inst.upToDate && !inst.changed.length" class="ui small orange label"><i class="warning sign icon"></i>{{_('BASE_NOT_UP_TO_DATE')}}</span>
+        <span ng-if="inst.installed && inst.changed.length" class="ui small red label" title="{{inst.changed.join(', ')}}"><i class="warning sign icon"></i>{{_('BASE_CHANGED_OUTSIDE')}}</span>
+        <span ng-if="!inst.installed && n_edited" class="ui small orange label">{{n_edited}} {{_('BASE_EDITS_WAITING')}}</span>
+        <div class="citra-path">{{inst.dir}}</div>
+      </div>
+      <div class="citra-buttons" style="margin-top: 8px">
+        <div class="ui small green labeled icon button" ng-class="{disabled: !inst.citra || (!n_edited && !inst.installed)}" ng-click="install()"><i class="sign in icon"></i>{{_('BASE_INSTALL')}}</div>
+        <div class="ui small red basic labeled icon button" ng-class="{disabled: !inst.installed}" ng-click="ask_uninstall()"><i class="remove icon"></i>{{_('BASE_UNINSTALL')}}</div>
+        <div class="ui small labeled icon button" ng-click="open_folder(work_dir)"><i class="folder open icon"></i>{{_('BASE_OPEN_WORK')}}</div>
+        <div class="ui small labeled icon button" ng-class="{disabled: !inst.installed}" ng-click="open_mod_folder()"><i class="folder open icon"></i>{{_('BASE_OPEN_CITRA_MOD')}}</div>
+        <div class="ui small icon button" ng-click="refresh(true)" title="{{_('CITRA_RELOAD')}}"><i class="refresh icon"></i></div>
+      </div>
+      <p class="citra-note"><i class="info circle icon"></i>{{_('BASE_HOW')}}</p>
+      <p class="citra-note"><i class="users icon"></i>{{_('BASE_MULTI')}}</p>
+      <p class="citra-note"><i class="mobile icon"></i>{{_('BASE_3DS')}} <code>luma\titles\{{title.id}}\romfs</code></p>
+    </div>
+    <div class="citra-buttons" style="margin-top: 6px">
+      <div class="ui small basic button" ng-click="open_file()" title="{{_('BASE_OPEN_FILE_HELP')}}"><i class="file outline icon"></i>{{_('BASE_OPEN_FILE')}}</div>
+    </div>
+
+    <div ng-if="flash" class="ui small message" ng-class="flash.kind === 'red' ? 'negative' : 'positive'"><i class="close icon" ng-click="flash = null"></i>{{flash.text}}</div>
+
+    <!-- confirmations -->
+    <div ng-if="confirm" class="ui small warning message">
+      <div ng-if="confirm.kind === 'revert'">
+        <p>{{_('BASE_REVERT_ASK')}} <b>{{confirm.q.id}} &mdash; {{title_of(confirm.q) | strip_c}}</b></p>
+        <div class="ui small orange button" ng-click="revert(confirm.q)">{{_('BASE_REVERT')}}</div>
+        <div class="ui small button" ng-click="confirm = null">{{_('CANCEL')}}</div>
+      </div>
+      <div ng-if="confirm.kind === 'uninstall'">
+        <p>{{_('BASE_UNINSTALL_ASK')}}</p>
+        <div class="ui small red button" ng-click="uninstall()">{{_('BASE_UNINSTALL')}}</div>
+        <div class="ui small button" ng-click="confirm = null">{{_('CANCEL')}}</div>
+      </div>
+    </div>
+    <div ng-if="result" class="ui small positive message">
+      <i class="close icon" ng-click="$parent.result = null"></i>
+      <div class="header">{{_('BASE_INSTALLED')}}</div>
+      <div ng-repeat="f in result.files"><code>{{f.rel}}</code> &mdash; {{f.edits}} {{_('BASE_EDITED_QUESTS')}}</div>
+      <div ng-if="result.aside.length">{{_('BASE_ASIDE')}} {{result.aside.join(', ')}}</div>
+      <p ng-if="result.running.length"><b>{{_('BASE_RESTART_GAME')}}</b></p>
+      <p ng-if="!result.running.length">{{_('BASE_START_GAME')}}</p>
+    </div>
+  </div>
+
+  <div class="ui segment" ng-if="st.info.ok">
+    <div class="ui small buttons" style="margin-bottom: 10px">
+      <div ng-repeat="g in groups" class="ui button" ng-class="{blue: f.group === g.key}" ng-click="set_group(g.key)">{{_('BASE_GROUP_' + g.key.toUpperCase())}} ({{count(g.key)}})</div>
+    </div>
+    <div class="game-toolbar">
+      <div class="ui tiny icon input"><input type="text" placeholder="{{_('SEARCH')}}" ng-model="f.search"><i class="search icon"></i></div>
+      <div class="ui checkbox" style="margin-left: 12px">
+        <input type="checkbox" id="editedonly" ng-model="f.edited"><label for="editedonly">{{_('BASE_EDITED_ONLY')}} ({{n_edited}})</label>
+      </div>
+    </div>
+    <p class="citra-note"><i class="info circle icon"></i>{{_('BASE_LIST_HELP')}}</p>
+    <table class="ui small very basic compact selectable table">
+      <thead>
+        <th class="collapsing">{{_('ID')}}</th>
+        <th class="collapsing">&#9733;</th>
+        <th>{{_('QUEST_TITLE')}}</th>
+        <th>{{_('MONSTERS')}}</th>
+        <th class="right aligned">{{_('ACTIONS')}}</th>
+      </thead>
+      <tbody>
+        <tr ng-repeat="q in rows() | limitTo: f.limit track by q.id">
+          <td class="collapsing">{{q.id}}
+            <div ng-if="edited[q.id]" class="ui tiny compact orange label">{{_('BASE_EDITED')}}</div>
+            <div ng-if="q.arcs.length > 1" class="ui tiny compact basic label" title="{{_('BASE_TWO_ARCS')}}">x2</div>
+          </td>
+          <td class="collapsing">{{stars(q)}}</td>
+          <td><h4 style="margin:0">{{(title_of(q) | strip_c) || '-'}}</h4>
+            <span class="citra-path">{{sub_of(q)}}</span></td>
+          <td class="left aligned">
+            <i ng-repeat="pic in json_of(q).pictures track by $index" ng-if="pic !== 98" class="previewicon idx{{pic}}"></i>
+          </td>
+          <td class="collapsing right aligned">
+            <div class="ui small blue compact button" ng-click="edit(q)"><i class="edit icon"></i>{{_('EDIT')}}</div>
+            <div ng-if="edited[q.id]" class="ui small orange compact icon button" ng-click="ask_revert(q)" title="{{_('BASE_REVERT')}}"><i class="history icon"></i></div>
+            <div class="ui small compact icon button" ng-click="import_file(q)" title="{{_('BASE_IMPORT_HELP')}}"><i class="upload icon"></i></div>
+            <div class="ui small teal compact icon button" ng-click="export_file(q)" title="{{_('BASE_EXPORT_HELP')}}"><i class="external share icon"></i></div>
+            <div class="ui small compact icon button" ng-click="to_library(q)" title="{{_('BASE_TO_LIBRARY_HELP')}}"><i class="download icon"></i></div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div ng-if="rows().length > f.limit" style="text-align: center">
+      <div class="ui small button" ng-click="f.limit = f.limit + 200">{{_('BASE_SHOW_MORE')}} ({{rows().length - f.limit}})</div>
+    </div>
+    <div ng-if="!rows().length"><i>{{_('BASE_NONE')}}</i></div>
+  </div>
+</div>

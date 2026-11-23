@@ -291,5 +291,31 @@
       </table>
       <div class="ui small message">Not possible without modifying the game (romhacking): new monsters, new maps, new items, or more than the 3 &times; 40 event slots. The editor only writes quests, so online play keeps working with players who have the same quests.</div>
     </div>
+
+    <div ng-if="section === 'base'">
+      <h2>Base game quests</h2>
+      <p>The game's own quests are not in the save but in the game, in two archives of its romfs. The <a href="#/base">Base game quests</a> page reads them from
+        the romfs you extracted (only read), and installs your edited versions in Citra as a mod: Citra loads a file found in
+        <code>load\mods\&lt;title id&gt;\romfs</code> instead of the game's own.</p>
+      <table class="ui small definition table">
+        <tbody>
+          <tr><td class="collapsing">loc\data\quest00.arc</td><td>207 quests: the Village (Caravan) quests, IDs 1 to 2628, and 11 others.</td></tr>
+          <tr><td>loc\data\quest01.arc</td><td>301 quests: the Gathering Hall (IDs 10101 to 11038), the Arena (20001 to 22006) and special entries (45000 and up).</td></tr>
+          <tr><td>In both</td><td>8 quests (10709, 10722, 10725, 11014, 11023, 11030, 11036, 45100) are stored in the two archives: the editor changes both copies.</td></tr>
+          <tr><td>Files</td><td>Each quest is a plain .mib file named <code>loc\quest\m10101</code>, of type <code>0x1BBFD18E</code> (hence the name <code>m10101.1BBFD18E</code> given by ARC tools). Archives: MT Framework ARC, version 0x13, zlib.</td></tr>
+          <tr><td>Title ID</td><td>0004000000126100 (Europe), 0004000000126300 (North America).</td></tr>
+        </tbody>
+      </table>
+      <h3>What to change</h3>
+      <ul>
+        <li>A quest keeps its <b>ID</b> and its place in the quest lists: the lists, the unlock order and the urgent / key quests seem to be decided elsewhere in the game
+          (not verified in the game yet): do not expect a change of star rank or quest type to move a quest to another list.</li>
+        <li>Monsters, their stats, the map, the time, rewards, Supply Box, fees and texts are the usual fields, as for a custom quest.</li>
+        <li>The Village quests have their own rewards and conditions in the story: start with small changes, test, then go on.</li>
+        <li>Quests without a title are unused entries or special parts of the game (training, tours): better left alone.</li>
+      </ul>
+      <div class="ui small message">Multiplayer: every player needs the same mod files. A player without them plays the game's own version of the quest.
+        Remove from Citra (or Settings &gt; Maintenance &gt; Clean Citra) brings the game back at once.</div>
+    </div>
   </div>
 </div>

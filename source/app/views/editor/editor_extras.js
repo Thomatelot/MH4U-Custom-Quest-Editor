@@ -329,7 +329,8 @@ window.MH4UEditorExtras = function(s, d) {
     var q = s.quest;
     return memo("chk", [q.quest_id, q.refills, (q.supplies || []).map(function(b) { return b.length; }), q.objectives, q.objective_sub, gd.questMonsters(q),
       ["loot_a", "loot_b", "loot_c"].map(function(k) { return (q[k] || []).map(function(g) { return g.items.reduce(function(a, i) { return a + i.chance; }, 0); }); })], function() {
-      return gd.checkQuestText(q, s._);
+      // a quest of the game (Base game quests) keeps its own ID: the DLC ID rules do not apply
+      return gd.checkQuestText(q, s._).filter(function(c) { return s.lib_mode !== false || !/^CHK_ID/.test(c.key || ""); });
     });
   };
   s.checkErrors = function() { return s.checkList().filter(function(c) { return c.level === "error"; }).length; };

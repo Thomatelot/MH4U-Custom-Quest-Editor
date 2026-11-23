@@ -19,6 +19,7 @@
         <div ng-click="open_lib_restore()" class="ui small orange basic button" title="{{_('LIBRARY_RESTORE_HELP')}}"><i class="history icon"></i>{{_('LIBRARY_RESTORE')}}</div>
         <a href="#/editor" class="ui green compact button">{{_('NEW_QUEST')}}</a>
         <a href="#/game" class="ui teal compact button"><i class="gamepad icon"></i>{{_('CITRA_GAME_QUESTS')}}</a>
+        <a href="#/base" class="ui brown compact button" title="{{_('BASE_BUTTON_HELP')}}"><i class="cubes icon"></i>{{_('BASE_BUTTON')}}</a>
         <a href="#/guide" class="ui compact button"><i class="book icon"></i>{{_('GUIDE')}}</a>
         <a href="#/settings" class="ui compact icon button" title="{{_('SETTINGS')}}"><i class="settings icon"></i></a>
         <div ng-show="error" class="ui large red label"><i class="remove icon"></i>{{_(error)}}</div>
@@ -63,6 +64,7 @@
       <div class="citra-buttons">
         <a class="ui small blue labeled icon button" ng-class="{disabled: !citra.ok}" href="#/game"><i class="gamepad icon"></i>{{_('CITRA_GAME_QUESTS')}}</a>
         <div class="ui small green labeled icon button" ng-class="{disabled: !citra.ok}" ng-click="send_selected()"><i class="sign in icon"></i>{{_('CITRA_SEND_SELECTED')}}</div>
+        <a class="ui small brown labeled icon button" href="#/base" title="{{_('BASE_BUTTON_HELP')}}"><i class="cubes icon"></i>{{_('BASE_BUTTON')}}</a>
         <div class="ui small icon button" ng-click="refresh_citra(true)" title="{{_('CITRA_RELOAD')}}"><i class="refresh icon"></i></div>
         <a ng-if="!citra.ok" class="ui small button" href="#/settings">{{_('CITRA_CHOOSE_FOLDER')}}</a>
         <img ng-if="eastereggs.get('bbq')" src="img/eggs/bbq_spit.gif" style="position: absolute;right: -59px;bottom: -20px;">

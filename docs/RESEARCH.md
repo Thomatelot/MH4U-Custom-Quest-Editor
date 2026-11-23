@@ -135,7 +135,43 @@ Relic weapons and armor (items 762-767 and 1650-1653) can be put in any reward t
 into (weapon type, armor series, piece) is **not in the quest**: expedition quests (IDs 45000-45002,
 Everwood) take that bias from the save. A custom quest can give relics but not choose what they become.
 
+## The game's own quests (romfs)
+
+The quests of the game itself (Village / Caravan, Gathering Hall, Arena, expeditions) are in two
+archives of the romfs, implemented in `arc_core.js` and `basegame.js`:
+
+    romfs/loc/data/quest00.arc   207 entries: IDs 1-2628 (Village), 7 Gathering Hall quests, 45000-45002, 45100
+    romfs/loc/data/quest01.arc   301 entries: 10101-11038 (Gathering Hall), 20001-22006 (Arena), 26 entries 45xxx
+
+8 IDs are in both archives (10709, 10722, 10725, 11014, 11023, 11030, 11036, 45100): 500 different
+quests. The editor changes every copy.
+
+**ARC format** (MT Framework, 3DS, version `0x13`):
+
+    0x00  "ARC\0"   u16 version = 0x13   u16 number of entries   u32 0
+    0x0C  entries of 0x50 bytes:
+            char name[64]   "loc\quest\m10101" (no extension)
+            u32  type       0x1BBFD18E for the quests (".mib")
+            u32  compressed size
+            u32  size | 0x20000000 (the flag is set on every entry)
+            u32  offset
+    then  the zlib streams (header 78 9C), one after the other, the first at a multiple of 0x20
+
+A quest entry is a **plain `.mib`** (version `v005`, not encrypted), the same format as a downloaded
+quest once decrypted: the editor's reader and writer are used as they are. The 500 quests are read,
+written and read again identically, none grows, and an unchanged archive is rebuilt **byte for byte**
+(no `zlib` level gives the game's compressed bytes again, so unchanged entries keep their original compressed
+bytes; only edited ones are compressed again).
+
+**Mod:** Citra (and its forks) loads `load/mods/<title id>/romfs/<path>` in place of the game's file;
+Luma3DS does the same with `luma/titles/<title id>/romfs` when game patching is enabled. Title IDs:
+`0004000000126100` (Europe, read from the program ID of `exheader.bin` at `0x200`), `0004000000126300`
+(North America). Whether the game accepts every change of a base quest (rank, type, map) without other
+changes in its lists is not known; the quest lists and unlock conditions do not seem to be in the
+`.mib`.
+
 ## Not possible without changing the game
 
-New monsters, maps or items, more than 3 × 40 event slots, or new quest IDs. The editor only writes
-quests into the files the game already has, so the game itself is unchanged.
+New monsters, maps or items, more than 3 × 40 event slots, or new quest IDs. The editor writes quests
+into the files the game already has; the optional *Base game quests* mod only replaces the content of
+existing quests, and is removed in one click.

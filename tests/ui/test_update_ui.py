@@ -4,9 +4,9 @@ Interface test of Settings > Updates, against a fake repository served by serve.
     python tests/ui/serve.py <folder with quest1..quest5 and otomo1>      (in a first console)
     python tests/ui/test_update_ui.py [--chrome <path>]                   (in a second console)
 
-The editor runs from a fake "MH4U Quest Editor.exe" (version 1.0.0) of the in-memory file system: the test
+The editor runs from a fake "MH4U Quest Editor.exe" (version 1.1.0) of the in-memory file system: the test
 checks that a newer version is found with its release notes, downloaded, checked and put in place of the
-running exe (the previous one kept as .exe.old), and that the latest version and errors are reported.
+running exe (the previous one kept in "Previous versions"), and that the latest version and errors are reported.
 """
 import asyncio
 import os
@@ -19,11 +19,11 @@ BASE = "http://localhost:8765/index.html"
 CHROME = sys.argv[sys.argv.index("--chrome") + 1] if "--chrome" in sys.argv else None
 EXE = "/editor/MH4U Quest Editor.exe"
 
-# runs after shim.js: the editor is "MH4U Quest Editor.exe" 1.0.0, and the repository is the fake one
+# runs after shim.js: the editor is "MH4U Quest Editor.exe" 1.1.0, and the repository is the fake one
 SETUP = """
 (function () {
   var x = new XMLHttpRequest();
-  x.open('GET', '/update-test/1.0.0/MH4U%%20Quest%%20Editor.exe', false);
+  x.open('GET', '/update-test/1.1.0/MH4U%%20Quest%%20Editor.exe', false);
   x.overrideMimeType('text/plain; charset=x-user-defined');
   x.send();
   var s = x.responseText, u = new Uint8Array(s.length);
@@ -53,7 +53,7 @@ async def main():
 
         await page.goto(BASE + "#/settings")
         await page.wait_for_timeout(1800)
-        res.append(("version shown", "v1.0.0" in await page.locator("#updates").inner_text(), ""))
+        res.append(("version shown", "v1.1.0" in await page.locator("#updates").inner_text(), ""))
         res.append(("this exe can update itself", await ev("return up.canSelfUpdate()"), ""))
 
         # a newer version: notes, download, swap
@@ -66,20 +66,23 @@ async def main():
         await page.wait_for_timeout(1500)
         txt = await page.locator("#updates").inner_text()
         res.append(("installed message", "Update installed" in txt and "Restart now" in txt, txt[:200]))
-        info = await ev("var fs = require('fs'); return [up._appInfo(fs.readFileSync('%s')).version, up._appInfo(fs.readFileSync('%s.old')).version, fs.existsSync('%s.new')]" % (EXE, EXE, EXE))
-        res.append(("exe replaced, previous kept as .old", info == ["2.0.0", "1.0.0", False], info))
+        info = await ev("var fs = require('fs'); return [up._appInfo(fs.readFileSync('%s')).version, up._appInfo(fs.readFileSync('/editor/Previous versions/MH4U Quest Editor 1.1.0.exe')).version, fs.existsSync('%s.new'), fs.existsSync('%s.old')]" % (EXE, EXE, EXE))
+        res.append(("exe replaced, previous kept in Previous versions", info == ["2.0.0", "1.1.0", False, False], info))
+        res.append(("previous version listed at once", "Go back to 1.1.0" in await page.locator("#previous").inner_text(), ""))
         await page.screenshot(path="/tmp/upd2.png")
-        await ev("up.cleanup()")
-        left = await ev("return require('fs').existsSync('%s.old')" % EXE)
-        res.append(("previous exe removed at the next start", left is False, left))
+        # the exe left by version 1.0.0's updater (<exe>.old) is kept as a previous version at the next start
+        # (here: a copy of the 2.0.0 exe, as the page still runs 1.1.0)
+        await ev("var fs = require('fs'); fs.writeFileSync('%s.old', fs.readFileSync('%s')); up.cleanup(); return true;" % (EXE, EXE))
+        left = await ev("var fs = require('fs'); return [fs.existsSync('%s.old'), up.previousVersions().map(function (p) { return p.version; }).join()]" % EXE)
+        res.append(("<exe>.old kept as a previous version at the next start", left == [False, "2.0.0,1.1.0"], left))
 
         # the latest version already
-        await page.evaluate("() => localStorage.setItem('test_update_base', '/update-test/1.0.0/')")
+        await page.evaluate("() => localStorage.setItem('test_update_base', '/update-test/1.1.0/')")
         await page.goto(BASE + "#/library")
         await page.wait_for_timeout(300)
         await page.goto(BASE + "#/settings")
         await page.wait_for_timeout(1200)
-        await page.evaluate("() => { window.MH4U_UPDATE_BASE = '/update-test/1.0.0/'; }")
+        await page.evaluate("() => { window.MH4U_UPDATE_BASE = '/update-test/1.1.0/'; }")
         await page.locator("#updates .button:has-text('Check for updates')").click()
         await page.wait_for_timeout(1000)
         res.append(("latest version", "You have the latest version" in await page.locator("#updates").inner_text(), ""))

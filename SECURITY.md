@@ -27,11 +27,20 @@ changed; a quest copied unchanged from the game is Capcom's data, so do not post
 * It only reads and writes in: the folder of the game's quest files (`quest1`..`quest5`, `otomo1`) that
   was found in Citra's folder or that you chose; its own `Backups` and `Library_Backups` folders (next to
   the program, or the backups folder chosen in *Settings*); its own storage (the library and settings,
-  in the NW.js profile of the app); the files you export; and, when you install an update, the program
-  file `MH4U Quest Editor.exe` (the previous one is renamed `MH4U Quest Editor.exe.old` and deleted at the
-  next start). *Restart now* writes a small script to the temporary folder and runs it with Windows
-  Script Host, to start the editor again once it is closed. It reads Citra's `config/qt-config.ini` to
-  find a custom SD card folder. On Windows it runs `tasklist` to see whether an emulator is running.
+  in the NW.js profile of the app); the files you export; and, when you install an update or go back to
+  a previous version, the program file `MH4U Quest Editor.exe` and its `Previous versions` folder.
+  *Restart now* writes a small script to the temporary folder and runs it with Windows Script Host, to
+  start the editor again once it is closed. It reads Citra's `config/qt-config.ini` to find a custom SD
+  card folder. On Windows it runs `tasklist` to see whether an emulator is running.
+* *Base game quests* (optional) reads the `romfs` you extracted (never written), keeps your edits in
+  `Base_Game_Mod` next to the `Backups` folder, and writes only into Citra's
+  `load/mods/<title id>/romfs/loc/data` (`quest00.arc`, `quest01.arc`) plus a list of the files it put
+  there, `mh4u_quest_editor_mod.json`; *Remove from Citra* deletes exactly these files. *Edit a
+  .1BBFD18E / .mib file* writes the file you opened (its first version kept as `.orig`).
+* *Settings > Maintenance > Complete cleaner* writes the folder you choose, moves the `Backups`,
+  `Library_Backups` and `Base_Game_Mod` folders into it, clears the editor's storage, and, when you close
+  the editor, deletes its own profile folder (only a folder named `mh4u-quest-editor`) with a small
+  Windows Script Host script.
 * It never modifies the ROM or your game save (`user1`).
 * Game files are written to a temporary file first, then renamed, and backed up before every write.
 * It does not need administrator rights, contains no installer, and never updates itself without you

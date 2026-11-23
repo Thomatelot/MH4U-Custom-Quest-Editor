@@ -15,12 +15,13 @@
 <form class="ui small form" id="general" name="forms.general">
   <div class="field">
     <label>{{_('QUEST_ID')}}</label>
-    <div class="ui action input" style="max-width: 420px">
+    <div ng-if="!lib_mode"><span class="ui small grey label"><i class="lock icon"></i>{{quest.quest_id}}</span> <span class="citra-note">{{_(base_id ? 'BASE_ID_FIXED' : 'BASE_FILE_ID_FIXED')}}</span></div>
+    <div ng-if="lib_mode" class="ui action input" style="max-width: 420px">
       <input type="number" name="quest_id" ng-model="quest.quest_id" min="0" max="62999" placeholder="0 = automatic">
       <div class="ui teal button" ng-click="open_id_picker()"><i class="list icon"></i>{{_('ID_CHOOSE')}}</div>
       <div class="ui button" ng-click="quest.quest_id = 0" title="{{_('ID_AUTO_HELP')}}">{{_('ID_AUTO')}}</div>
     </div>
-    <div class="id-status">
+    <div class="id-status" ng-if="lib_mode">
       <span ng-if="id_info().auto" class="ui small teal label"><i class="magic icon"></i>{{_('ID_AUTO_STATUS')}}</span>
       <span ng-if="!id_info().auto">
         <span ng-if="id_info().locked" class="ui small grey label" title="{{_('CITRA_ERR_PROTECTED')}}"><i class="lock icon"></i>{{_('ID_LOCKED')}}: {{id_info().slot.title | strip_c}}</span>

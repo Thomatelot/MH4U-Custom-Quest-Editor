@@ -4,8 +4,9 @@
  * The program of a release is one file, "MH4U Quest Editor.exe": the NW.js runtime with the application
  * appended as a zip. An update downloads that file from the GitHub repository and swaps it with the
  * running one (Windows lets a running exe be renamed, not overwritten): the new file is written next to
- * it, the running exe becomes "MH4U Quest Editor.exe.old" (deleted at the next start) and the new one takes
- * its name. The library, backups and settings are not in that file, so they are never touched.
+ * it, the running exe is moved to "Previous versions\MH4U Quest Editor <version>.exe" and the new one takes
+ * its name. Settings > "Go back to version ..." swaps them again (the 3 newest previous versions are kept).
+ * The library, backups and settings are not in that file, so they are never touched.
  *
  * The editor only goes online when the user clicks the button. Nothing is sent but ordinary requests for
  * public files of the repository.
@@ -19,6 +20,7 @@
   var RAW = "https://raw.githubusercontent.com/Thomatelot/MH4U-Custom-Quest-Editor/main/";
   var EXE_NAME = "MH4U Quest Editor.exe";
   var APP_NAME = "mh4u-quest-editor";       // name in package.json (also the name of the editor's storage)
+  var PREV_DIR = "Previous versions", KEEP_PREVIOUS = 3;
 
   function base() { return window.MH4U_UPDATE_BASE || RAW; }    // the interface tests point it to a local copy
 
@@ -127,7 +129,54 @@
 
   mod.factory("$updater", ["$config", function($config) {
     function current() { return $config.versionString.replace(/^v/, ""); }
-    function exePath() { return process.execPath; }
+    function exePath() { return window.MH4U_EXE_PATH || process.execPath; }       // the tests use a copy
+    function prevDir() { return path.join(path.dirname(exePath()), PREV_DIR); }
+    function prevName(v) { return EXE_NAME.replace(/\.exe$/i, "") + " " + v + ".exe"; }
+    function mkdir(p) { try { fs.mkdirSync(p); } catch (e) {} }
+    // the previous versions kept next to the editor, newest first: [{ version, file, size, date }]
+    function previousVersions() {
+      var out = [];
+      try {
+        fs.readdirSync(prevDir()).forEach(function(f) {
+          var m = /^MH4U Quest Editor (\d+\.\d+\.\d+)\.exe$/i.exec(f), st;
+          if (!m) { return; }
+          st = fs.statSync(path.join(prevDir(), f));
+          out.push({ version: m[1], file: path.join(prevDir(), f), size: st.size, date: st.mtime });
+        });
+      } catch (e) {}
+      out.sort(function(a, b) { return cmpVersions(b.version, a.version); });
+      return out;
+    }
+    function prune() {
+      previousVersions().slice(KEEP_PREVIOUS).forEach(function(p) { try { fs.unlinkSync(p.file); } catch (e) {} });
+    }
+    // moves the running exe out of the way, into "Previous versions" (or <exe>.old if that cannot be done);
+    // returns where it went
+    function moveRunningAside(version) {
+      var exe = exePath(), target = path.join(prevDir(), prevName(version)), old = exe + ".old";
+      try {
+        mkdir(prevDir());
+        if (fs.existsSync(target)) { fs.unlinkSync(target); }       // the same version kept earlier
+        fs.renameSync(exe, target);
+        return target;
+      } catch (e) {
+        try { fs.unlinkSync(old); } catch (e2) {}
+        fs.renameSync(exe, old);
+        return old;
+      }
+    }
+    // puts the file "fresh" in place of the running exe (moved aside first); undone when it fails
+    function swapIn(fresh, keepFresh) {
+      var exe = exePath(), aside = moveRunningAside(current());
+      try {
+        if (keepFresh) { fs.writeFileSync(exe, fs.readFileSync(fresh)); } else { fs.renameSync(fresh, exe); }
+      } catch (e) {
+        try { if (fs.existsSync(exe)) { fs.unlinkSync(exe); } } catch (e2) {}
+        fs.renameSync(aside, exe);         // put the running program back under its name
+        throw e;
+      }
+      return aside;
+    }
     // only the editor's own exe can be swapped (not nw.exe running the sources, not another OS)
     var selfInfo;
     function canSelfUpdate() {
@@ -163,18 +212,12 @@
         }
         try {
           fs.writeFileSync(fresh, buf);
-          try { fs.unlinkSync(old); } catch (e) {}
-          fs.renameSync(exe, old);
-          try {
-            fs.renameSync(fresh, exe);
-          } catch (e) {
-            fs.renameSync(old, exe);         // put the running program back under its name
-            throw e;
-          }
+          old = swapIn(fresh, false);
         } catch (e) {
           try { fs.unlinkSync(fresh); } catch (e2) {}
           return cb(e);
         }
+        prune();
         cb(null, { version: info.version, exe: exe, old: old });
       });
     }
@@ -191,11 +234,43 @@
       gui.App.quit();
       return ok;
     }
-    // leftovers of an update (the previous exe), removed once the new one runs
+    // goes back (or forward) to a version kept in "Previous versions"; the running one is kept there in its turn
+    function switchTo(file) {
+      var buf = fs.readFileSync(file), info = appInfo(buf);
+      if (!info || info.name !== APP_NAME || buf[0] !== 0x4d || buf[1] !== 0x5a) { throw new Error("this file is not the editor"); }
+      if (info.version === current()) { throw new Error("this is the version running now"); }
+      buf = null;
+      // the chosen file is moved (not copied) when it is in "Previous versions": no second copy of it is left
+      var inPrev = path.dirname(path.resolve(file)) === path.resolve(prevDir());
+      if (inPrev) {
+        var tmp = file + ".switch";
+        fs.renameSync(file, tmp);
+        try { swapIn(tmp, false); } catch (e) { try { fs.renameSync(tmp, file); } catch (e2) {} throw e; }
+      } else {
+        swapIn(file, true);
+      }
+      prune();
+      return { version: info.version, exe: exePath() };
+    }
+    // leftovers of an update: an unfinished download is removed; the previous exe left by version 1.0.0's
+    // updater (<exe>.old) is kept in "Previous versions"
     function cleanup() {
-      [".old", ".new"].forEach(function(ext) {
-        try { if (fs.existsSync(exePath() + ext)) { fs.unlinkSync(exePath() + ext); } } catch (e) {}
-      });
+      var old = exePath() + ".old", info;
+      try { if (fs.existsSync(exePath() + ".new")) { fs.unlinkSync(exePath() + ".new"); } } catch (e) {}
+      try {
+        if (fs.existsSync(old)) {
+          try { info = appInfo(fs.readFileSync(old)); } catch (e) { info = null; }
+          if (info && info.name === APP_NAME && info.version !== current()) {
+            mkdir(prevDir());
+            var target = path.join(prevDir(), prevName(info.version));
+            if (fs.existsSync(target)) { fs.unlinkSync(target); }
+            fs.renameSync(old, target);
+            prune();
+          } else {
+            fs.unlinkSync(old);
+          }
+        }
+      } catch (e) {}
     }
     return {
       REPO_PAGE: REPO_PAGE,
@@ -205,6 +280,9 @@
       install: install,
       restart: restart,
       cleanup: cleanup,
+      previousVersions: previousVersions,
+      prevDir: prevDir,
+      switchTo: switchTo,
       // for the tests
       _cmpVersions: cmpVersions,
       _newerNotes: newerNotes,

@@ -1,7 +1,7 @@
 /* MH4U Quest Editor - Citra edition (based on the Dasding Custom Quest Editor v2.1.5) */
 ! function() {
   var gui = require("nw.gui"),
-    app = angular.module("editor", ["ngRoute", "editor.utils.menu", "editor.utils.config", "editor.utils.filter", "editor.utils.i18n", "editor.utils.eastereggs", "editor.utils.citra", "editor.utils.gamedata", "editor.utils.updater", "editor.views.library", "editor.views.editor", "editor.views.palico_editor", "editor.views.settings", "editor.views.game", "editor.views.guide"]);
+    app = angular.module("editor", ["ngRoute", "editor.utils.menu", "editor.utils.config", "editor.utils.filter", "editor.utils.i18n", "editor.utils.eastereggs", "editor.utils.citra", "editor.utils.gamedata", "editor.utils.updater", "editor.utils.basegame", "editor.utils.maintenance", "editor.views.library", "editor.views.editor", "editor.views.palico_editor", "editor.views.settings", "editor.views.game", "editor.views.basegame", "editor.views.guide"]);
   app.config(["$routeProvider", "$compileProvider", function($routeProvider, $compileProvider) {
     $routeProvider.otherwise({
       redirectTo: "/library"

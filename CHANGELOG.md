@@ -3,6 +3,46 @@
 The Citra edition continues dasding's *MH4U Custom Quest Editor* (last version 2.1.5, 2016). Its own
 version numbers start again at 1.0.0 with this first public release.
 
+## 1.1.0
+
+Ideas from the author and the testers.
+
+### Base game quests (Citra mod)
+
+* New page **Base game quests** (library > *Base game quests*): the game's own 500 quests (Village /
+  Caravan, Gathering Hall, Arena), read from the `romfs` extracted from your copy of the game
+  (`loc/data/quest00.arc`, `quest01.arc`). Found by itself in Citra's dump folder (*Dump RomFS*), or
+  chosen in *Settings > Game files (romfs)*. Your extracted files are only read.
+* **Edit** opens the usual editor (the ID stays fixed); your version is kept in `Base_Game_Mod/edits`.
+  **Restore the original** puts back the game's version.
+* **Install in Citra** rebuilds the archives holding edited quests (the other quests keep their exact
+  bytes) and copies them to `load/mods/<title id>/romfs/loc/data` with a list of the installed files;
+  **Remove from Citra** deletes exactly those files. A file of another mod found in their place is kept
+  aside and put back. The page says when Citra is not up to date with your edits.
+* Title ID read from `exheader.bin`, from the name of Citra's dump folder or from the save
+  (`0004000000126100` Europe, `0004000000126300` North America), or chosen in *Settings*.
+* **`.1BBFD18E` quest files** (quests extracted from the archives by ARC tools, plain `.mib`): import one
+  into a base quest, export a base quest as one, or **edit such a file where it is** (its first version
+  is kept as `.orig`). Imported into the library, it becomes a custom quest with an automatic ID.
+* *Guide > Base game quests*: where these quests are and what to change.
+
+### Going back
+
+* **Previous versions:** an update now keeps the version it replaces in `Previous versions` (the 3
+  newest); *Settings > Previous versions > Go back to...* swaps it with the running one. The
+  `MH4U Quest Editor.exe.old` left by the updater of 1.0.0 is kept there too.
+* **Clean Citra** (*Settings > Maintenance*): the game's quest files go back to the oldest backup (as the
+  editor found them; a `before-clean` backup is made first) and the Base game mod files are removed.
+* **Complete cleaner (uninstall)**: saves the library (`.cmib`, plus every quest and palico as a file),
+  the game's current quest files and their quests, and the `Backups`, `Library_Backups` and
+  `Base_Game_Mod` folders into one folder (the Desktop by default); then cleans Citra, erases the
+  editor's library and settings, and deletes its storage folder when it closes.
+
+### Tests
+
+* `test_arc.js`, `test_basegame.js`, `test_maintenance.js`, previous versions in `test_updater.js`,
+  `tests/ui/test_basegame_ui.py`. `run_all.js` takes `--romfs <folder>`.
+
 ## 1.0.0
 
 First public release. Everything below is new or fixed compared with dasding's editor 2.1.5.

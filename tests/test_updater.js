@@ -39,6 +39,44 @@ var pkg = Buffer.from(JSON.stringify({ name: 'mh4u-quest-editor', version: '1.2.
 assert.strictEqual(up._appInfo(Buffer.concat([stub, zipWith('index.html', pkg, true)])), null);
 assert.strictEqual(up._appInfo(stub), null);
 
+// previous versions: an update keeps the running exe in "Previous versions", switchTo() swaps them back
+var os = require('os'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mh4uqe-upd-'));
+function fakeExe(v) { return Buffer.concat([stub, zipWith('package.json', Buffer.from(JSON.stringify({ name: 'mh4u-quest-editor', version: v })), true)]); }
+function rmrf(p) { if (!fs.existsSync(p)) { return; } if (fs.statSync(p).isDirectory()) { fs.readdirSync(p).forEach(function (x) { rmrf(path.join(p, x)); }); fs.rmdirSync(p); } else { fs.unlinkSync(p); } }
+try {
+  var win = { MH4U_EXE_PATH: path.join(tmp, 'MH4U Quest Editor.exe') };
+  var f2 = load(__dirname + '/../source/app/utils/updater.js', { window: win }).$updater;
+  function upAt(v) { return f2[f2.length - 1]({ versionString: 'v' + v }); }
+  // 1.0.0's updater left the old exe as <exe>.old: kept as a previous version at the next start
+  fs.writeFileSync(win.MH4U_EXE_PATH, fakeExe('1.1.0'));
+  fs.writeFileSync(win.MH4U_EXE_PATH + '.old', fakeExe('1.0.0'));
+  fs.writeFileSync(win.MH4U_EXE_PATH + '.new', 'unfinished');
+  var u11 = upAt('1.1.0');
+  u11.cleanup();
+  assert.ok(!fs.existsSync(win.MH4U_EXE_PATH + '.old') && !fs.existsSync(win.MH4U_EXE_PATH + '.new'));
+  var prev = u11.previousVersions();
+  assert.strictEqual(prev.length, 1); assert.strictEqual(prev[0].version, '1.0.0');
+  // go back to 1.0.0: 1.1.0 goes to "Previous versions", 1.0.0 takes the name of the exe
+  var r = u11.switchTo(prev[0].file);
+  assert.strictEqual(r.version, '1.0.0');
+  assert.strictEqual(up._appInfo(fs.readFileSync(win.MH4U_EXE_PATH)).version, '1.0.0');
+  prev = upAt('1.0.0').previousVersions();
+  assert.strictEqual(prev.map(function (p) { return p.version; }).join(), '1.1.0', 'only the other version is kept (moved, not copied)');
+  // and forward again
+  upAt('1.0.0').switchTo(prev[0].file);
+  assert.strictEqual(up._appInfo(fs.readFileSync(win.MH4U_EXE_PATH)).version, '1.1.0');
+  assert.throws(function () { upAt('1.1.0').switchTo(win.MH4U_EXE_PATH); }, /running now/);
+  var bad = path.join(tmp, 'Previous versions', 'MH4U Quest Editor 0.5.0.exe'); fs.writeFileSync(bad, 'MZ not an editor');
+  assert.throws(function () { upAt('1.1.0').switchTo(bad); }, /not the editor/);
+  fs.unlinkSync(bad);
+  // only the 3 newest previous versions are kept
+  ['0.1.0', '0.2.0', '0.3.0'].forEach(function (v) { fs.writeFileSync(path.join(tmp, 'Previous versions', 'MH4U Quest Editor ' + v + '.exe'), fakeExe(v)); });
+  fs.writeFileSync(win.MH4U_EXE_PATH + '.old', fakeExe('0.9.0'));
+  upAt('1.1.0').cleanup();
+  assert.strictEqual(upAt('1.1.0').previousVersions().map(function (p) { return p.version; }).join(), '1.0.0,0.9.0,0.3.0');
+  console.log('previous versions: ok');
+} finally { rmrf(tmp); }
+
 // the exe of the repository, when it is there
 var exe = path.join(__dirname, '..', 'MH4U Quest Editor.exe');
 if (fs.existsSync(exe)) {

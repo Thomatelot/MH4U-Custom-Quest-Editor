@@ -25,7 +25,8 @@
       { id: "special", icon: "star", label: "GUIDE_SPECIAL" },
       { id: "ids", icon: "list ol", label: "GUIDE_IDS" },
       { id: "maps", icon: "map", label: "GUIDE_MAPS" },
-      { id: "hidden", icon: "lab", label: "GUIDE_HIDDEN" }
+      { id: "hidden", icon: "lab", label: "GUIDE_HIDDEN" },
+      { id: "base", icon: "cubes", label: "GUIDE_BASE" }
     ];
     s.section = $routeParams.section || "stats";
     s.go = function(id) { s.section = id; window.scrollTo(0, 0); };

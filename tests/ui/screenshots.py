@@ -2,8 +2,8 @@
 Takes the screenshots of docs/images, and walks through the main features on the way
 (it stops with an error if a screen does not show what it should).
 
-    python tests/ui/serve.py <folder with quest1..quest5 and otomo1>      (in a first console)
-    python tests/ui/screenshots.py [output folder] [--chrome <path>]       (in a second console)
+    python tests/ui/serve.py <folder with quest1..quest5 and otomo1> --romfs <romfs folder>   (first console)
+    python tests/ui/screenshots.py [output folder] [--chrome <path>]                         (second console)
 
 Needs Python 3 with Playwright (pip install playwright) and Chrome or Chromium.
 Use a save that holds only the game's own event quests (a backup made before your first custom
@@ -38,11 +38,16 @@ NICE_PATHS = """
   var rep = [[user, 'C:\\\\Users\\\\you\\\\AppData\\\\Roaming\\\\Citra\\\\sdmc\\\\Nintendo 3DS\\\\...\\\\extdata\\\\00000000\\\\00001261\\\\user'],
              ['/editor/Library_Backups', 'C:\\\\Games\\\\MH4U Quest Editor\\\\Library_Backups'],
              ['/editor/Backups', 'C:\\\\Games\\\\MH4U Quest Editor\\\\Backups'],
-             ['/appdata/Citra', 'C:\\\\Users\\\\you\\\\AppData\\\\Roaming\\\\Citra']];
+             ['/appdata/Citra', 'C:\\\\Users\\\\you\\\\AppData\\\\Roaming\\\\Citra'],
+             ['/home/user/Desktop', 'C:\\\\Users\\\\you\\\\Desktop'],
+             ['/editor', 'C:\\\\Games\\\\MH4U Quest Editor']];
   var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
   while ((n = w.nextNode())) {
     rep.forEach(function (r) { if (n.nodeValue.indexOf(r[0]) >= 0) { n.nodeValue = n.nodeValue.split(r[0]).join(r[1]); } });
   }
+  Array.prototype.forEach.call(document.querySelectorAll('input[type=text]'), function (i) {
+    rep.forEach(function (r) { if (i.value.indexOf(r[0]) >= 0) { i.value = i.value.split(r[0]).join(r[1]); } });
+  });
 })();
 """
 
@@ -72,6 +77,7 @@ async def main():
         with open(os.path.join(HERE, "..", "..", "source", "package.json"), encoding="utf-8") as f:
             version = json.load(f)["version"]
         await page.add_init_script("window.MH4U_UPDATE_BASE = '/update-test/%s/';" % version)
+        await page.add_init_script("window.__DIRS['/home/user/Desktop'] = true;")
 
         async def ev(js):
             return await page.evaluate("() => { var inj = angular.element(document.body).injector();"
@@ -244,6 +250,31 @@ async def main():
         assert "latest version" in await page.locator("#updates").inner_text(), "update check"
         box = await page.locator("#updates").bounding_box()
         await shot("update.png", {"x": box["x"] - 12, "y": box["y"] - 12, "width": box["width"] + 24, "height": box["height"] + 24})
+
+        # Base game quests (needs serve.py --romfs): one quest edited and installed as a Citra mod
+        await go("#/base", 2000)
+        if await page.locator("#basegame tbody tr").count():
+            await ev("""var b = inj.get('$basegame'), j = mib.parse(b.original(10304)); j.fee = j.fee + 300; b.saveEdit(10304, mib['export'](j)); return true;""")
+            await go("#/library", 300)
+            await go("#/base", 2000)
+            await page.locator("#basegame .ui.button:has-text('Gathering Hall')").click()
+            await page.locator("#basegame .button:has-text('Install in Citra')").click()
+            await page.wait_for_timeout(800)
+            assert "Installed in Citra" in await page.locator("#basegame").inner_text(), "base game install"
+            await page.locator("#basegame tbody tr", has_text="10304").scroll_into_view_if_needed()
+            await page.evaluate("document.getElementById('viewport').scrollTop = 0; window.scrollTo(0, 0)")
+            await shot("basegame.png")
+        else:
+            print("no romfs given to serve.py: basegame.png skipped")
+
+        # Settings > Maintenance
+        await go("#/settings", 1500)
+        await page.locator("#maintenance .button:has-text('Complete cleaner (uninstall)...')").click()
+        await page.wait_for_timeout(300)
+        await page.evaluate(NICE_PATHS)
+        await page.wait_for_timeout(150)
+        await page.locator("#maintenance").screenshot(path=os.path.join(OUT, "maintenance.png"))
+        print("saved", os.path.join(OUT, "maintenance.png"))
 
         print("page errors:", errors)
         await browser.close()

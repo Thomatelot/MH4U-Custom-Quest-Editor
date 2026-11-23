@@ -1,10 +1,11 @@
 """
 Serves the editor (../../source) to a normal browser for the UI tests and the screenshots.
 
-    python tests/ui/serve.py <folder with quest1..quest5 and otomo1> [port]
+    python tests/ui/serve.py <folder with quest1..quest5 and otomo1> [port] [--romfs <romfs folder>]
 
 shim.js (loaded first by the test scripts) stands in for NW.js: a small in-memory file system that
-starts with the game files of the folder, placed where Citra keeps them. Nothing is written to disk.
+starts with the game files of the folder, placed where Citra keeps them (and, with --romfs, the game's
+loc/data/quest00.arc and quest01.arc where Citra's "Dump RomFS" puts them). Nothing is written to disk.
 """
 import http.server
 import io
@@ -16,8 +17,15 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.normpath(os.path.join(HERE, "..", "..", "source"))
-FIX = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else None
-PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
+ARGS = sys.argv[1:]
+ROMFS = None
+if "--romfs" in ARGS:
+    i = ARGS.index("--romfs")
+    ROMFS = os.path.abspath(ARGS[i + 1])
+    del ARGS[i:i + 2]
+FIX = os.path.abspath(ARGS[0]) if len(ARGS) > 0 else None
+PORT = int(ARGS[1]) if len(ARGS) > 1 else 8765
+DUMP = "/appdata/Citra/dump/romfs/0004000000126100/loc/data/"
 USER = "/appdata/Citra/sdmc/Nintendo 3DS/" + "0" * 32 + "/" + "0" * 32 + "/extdata/00000000/00001261/user/"
 GAME_FILES = ["quest1", "quest2", "quest3", "quest4", "quest5", "otomo1"]
 
@@ -54,6 +62,11 @@ def listing():
         for f in GAME_FILES:
             if os.path.isfile(os.path.join(FIX, f)):
                 out.append({"path": USER + f, "src": f})
+        if os.path.isfile(os.path.join(FIX, "qt-config.ini")):
+            out.append({"path": "/appdata/Citra/config/qt-config.ini", "src": "qt-config.ini"})
+    if ROMFS:
+        for f in ("quest00.arc", "quest01.arc"):
+            out.append({"path": DUMP + f, "src": "../romfs-fixture/" + f})
     return json.dumps(out).encode()
 
 
@@ -77,6 +90,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         path = path.split("?")[0].split("#")[0]
+        if path.startswith("/romfs-fixture/") and ROMFS:
+            return os.path.join(ROMFS, "loc", "data", os.path.basename(path))
         if path.startswith("/fixture/") and FIX:
             return os.path.join(FIX, os.path.basename(path))
         return os.path.join(APP, path.lstrip("/"))
@@ -90,5 +105,5 @@ class Server(socketserver.ThreadingTCPServer):
 
 
 if __name__ == "__main__":
-    print("serving", APP, "on http://localhost:%d/index.html" % PORT, "game files:", FIX or "(none)")
+    print("serving", APP, "on http://localhost:%d/index.html" % PORT, "game files:", FIX or "(none)", "romfs:", ROMFS or "(none)")
     Server(("127.0.0.1", PORT), Handler).serve_forever()

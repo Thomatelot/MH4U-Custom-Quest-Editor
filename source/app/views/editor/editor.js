@@ -26,15 +26,32 @@
       }), v1.small_monster_table[v3] = [v2]
     }
   }
-  var v2 = angular.module("editor.views.editor", ["ngRoute", "editor.utils.fix", "editor.utils.constants", "editor.utils.eastereggs", "editor.utils.gamedata", "editor.utils.citra"]),
+  var v2 = angular.module("editor.views.editor", ["ngRoute", "editor.utils.fix", "editor.utils.constants", "editor.utils.eastereggs", "editor.utils.gamedata", "editor.utils.citra", "editor.utils.basegame"]),
     v3 = require("fs");
   v2.config(["$routeProvider", function(v1) {
     v1.when("/editor/:uuid?", {
       controller: "EditorController",
       templateUrl: "app/views/editor/editor.html"
     })
-  }]), v2.controller("EditorController", ["$scope", "$timeout", "$routeParams", "$location", "$library", "$config", "$mib", "$fix", "constants", "$i18n", "$eastereggs", "$gamedata", "$citra", function(v2, v4, v5, v6, v7, v8, v9, va, vb, vc, vd, vgd, vcit) {
-    v2._ = vc.get, v2.eastereggs = vd, v5.uuid ? (v2.quest = v9.parse(v7.get(v5.uuid).mib), v1(v2.quest), v2.saved_quest = angular.toJson(v2.quest)) : (v2.quest = vb.default_quest(), v2.saved_quest = {}), v2.lib_length = v7.list().length, v2.constants = vb, v2.text_lang = 0, v2.includes_loaded = 0, v2.repel = 4 & v2.quest["repel_flag"], v2.config = v8, v2.forms = {}, (function() { try { window.MH4UEditorExtras(v2, { $gamedata: vgd, $citra: vcit, constants: vb, $timeout: v4, $i18n: vc }); } catch (e) { console.error("editor extras", e); } })(), v2.reload_dropdown = function() {
+  }]), v2.controller("EditorController", ["$scope", "$timeout", "$routeParams", "$location", "$library", "$config", "$mib", "$fix", "constants", "$i18n", "$eastereggs", "$gamedata", "$citra", "$basegame", function(v2, v4, v5, v6, v7, v8, v9, va, vb, vc, vd, vgd, vcit, vbg) {
+    // Citra edition: ?base=<id> edits a quest of the game (Base game quests page), ?file=<path> edits a plain .mib /
+    // .1BBFD18E file where it is; otherwise a quest of the library
+    var srch = v6.search();
+    v2.base_id = srch.base ? parseInt(srch.base, 10) : null;
+    v2.file_path = srch.file ? String(srch.file) : null;
+    v2.lib_mode = !v2.base_id && !v2.file_path;
+    v2.back_label = v2.lib_mode ? vc.get("QUEST_LIBRARY") : vc.get("BASE_TITLE");
+    function backTo() { v6.path(v2.lib_mode ? "/library" : "/base").search({}); }
+    v2.back = function() { backTo(); };
+    v2._ = vc.get, v2.eastereggs = vd;
+    if (v2.base_id) {
+      v2.quest = v9.parse(vbg.current(v2.base_id)), v1(v2.quest), v2.saved_quest = angular.toJson(v2.quest);
+    } else if (v2.file_path) {
+      v2.quest = v9.parse(vbg.readMibFile(v2.file_path).mib), v1(v2.quest), v2.saved_quest = angular.toJson(v2.quest);
+    } else {
+      v5.uuid ? (v2.quest = v9.parse(v7.get(v5.uuid).mib), v1(v2.quest), v2.saved_quest = angular.toJson(v2.quest)) : (v2.quest = vb.default_quest(), v2.saved_quest = {});
+    }
+    v2.fixed_id = v2.lib_mode ? null : v2.quest.quest_id; v2.lib_length = v7.list().length, v2.constants = vb, v2.text_lang = 0, v2.includes_loaded = 0, v2.repel = 4 & v2.quest["repel_flag"], v2.config = v8, v2.forms = {}, (function() { try { window.MH4UEditorExtras(v2, { $gamedata: vgd, $citra: vcit, constants: vb, $timeout: v4, $i18n: vc }); } catch (e) { console.error("editor extras", e); } })(), v2.reload_dropdown = function() {
       v4(function() {
         $(".ui.dropdown.monster").dropdown({
           fullTextSearch: !0
@@ -75,7 +92,7 @@
         $(".special.ui.dropdown").dropdown()
       }, 0)
     }, v2.gotoLibrary = function() {
-      return v2.saved_quest === angular.toJson(v2.quest) ? v6.path("/library") : void($)("#confirmDialog").modal({
+      return v2.saved_quest === angular.toJson(v2.quest) ? backTo() : void($)("#confirmDialog").modal({
         transition: "scale",
         blurring: !1
       }).modal("show")
@@ -367,10 +384,11 @@
     }, v2.save = function() {
       // Citra edition: refuse ids the library cannot hold (the quest used to be silently lost)
       // and warn once when the quest would not fit into a game slot (8192 bytes)
+      if (!v2.lib_mode) { v2.quest.quest_id = v2.fixed_id; }   // a quest of the game keeps its ID
       if (!v2.quest.quest_id) { v2.quest.quest_id = 0; }   // 0 = id chosen automatically when the quest is sent to the game
       var mib = v9.export(va.fix(v2.quest)), qid = parseInt(v2.quest.quest_id, 10);
       v2.save_error = null;
-      if ((isNaN(qid) || (qid !== 0 && (qid < 6e4 || qid >= 63e3))) && !vd.get("devmode")) {
+      if (v2.lib_mode && (isNaN(qid) || (qid !== 0 && (qid < 6e4 || qid >= 63e3))) && !vd.get("devmode")) {
         v2.save_error = vc.get("INVALID_QUEST_ID");
         return;
       }
@@ -378,6 +396,18 @@
         v2.size_warned = mib.length;
         v2.save_error = vc.get("EDITOR_TOO_BIG") + " (" + mib.length + " > " + v9.MAX_SIZE + " bytes). " + vc.get("SAVE") + " = OK";
         return;
+      }
+      if (v2.base_id) {
+        try { vbg.saveEdit(v2.base_id, mib); } catch (e) { v2.save_error = e.message; return; }
+        return void v4(backTo, 0);
+      }
+      if (v2.file_path) {
+        try {
+          // the first save keeps the file as it was, next to it (<file>.orig)
+          if (!v3.existsSync(v2.file_path + ".orig")) { v3.writeFileSync(v2.file_path + ".orig", v3.readFileSync(v2.file_path)); }
+          v3.writeFileSync(v2.file_path, mib, { encoding: "binary" });
+        } catch (e) { v2.save_error = e.message; return; }
+        return void v4(backTo, 0);
       }
       v5.uuid ? v7.update(v5.uuid, mib) : v7.insert(mib), v4(function() {
         v6.path("/library")

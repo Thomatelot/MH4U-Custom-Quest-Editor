@@ -430,11 +430,11 @@
       return name;
     }
 
-    function restore(name) {
+    function restore(name, reason) {
       var dir = path.join(backupsRoot(), name), safety;
       ensureLoaded();
       if (!state.ok) { throw new Error("Citra save data not found"); }
-      safety = backup("before-restore");
+      safety = backup(reason || "before-restore");
       GAME_FILES.forEach(function(f) {
         var p = path.join(dir, f);
         if (exists(p)) { safeWrite(path.join(state.userPath, f), readU8(p)); }
@@ -640,6 +640,21 @@
       }
     }
 
+    /* Citra's own folder (the one holding config, sdmc, load...): where its mods go (load/mods/<title id>) */
+    function citraUserDir() {
+      var det, list = [], i, c;
+      ensureLoaded();
+      det = state.detection || {};
+      if (det.userDir) { list.push(det.userDir); }
+      [det.userDir, det.sdmc].forEach(function(d) { if (d && path.basename(d).toLowerCase() === "sdmc") { list.push(path.dirname(d)); } });
+      for (i = 0; i < list.length; i++) {
+        c = list[i];
+        if (!c || !isDir(c)) { continue; }
+        if (isDir(path.join(c, "config")) || isDir(path.join(c, "load")) || (isDir(path.join(c, "sdmc")) && isDir(path.join(c, "sysdata")))) { return c; }
+      }
+      return null;
+    }
+
     function openFolder(p) {
       try {
         if (p && !exists(p)) { mkdirp(p); }
@@ -675,6 +690,8 @@
       backupsRoot: backupsRoot,
       emulatorRunning: emulatorRunning,
       openFolder: openFolder,
+      citraUserDir: citraUserDir,
+      GAME_FILES: GAME_FILES,
       candidateUserDirs: candidateUserDirs,
       sdmcFromUserDir: sdmcFromUserDir,
       findGames: findGames,

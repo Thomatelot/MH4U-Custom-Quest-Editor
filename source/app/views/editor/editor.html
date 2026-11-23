@@ -8,8 +8,8 @@
     <div class="ui secondary pointing top fixed small menu" style="background-color: whitesmoke">
       <a class="item" ng-click="gotoLibrary()">
         <i class="angle left icon"></i>
-        {{_('QUEST_LIBRARY')}}
-        <div class="ui pointing left label" ng-if="lib_length > 0">
+        {{back_label}}
+        <div class="ui pointing left label" ng-if="lib_mode && lib_length > 0">
           {{lib_length}}
         </div>
       </a>
@@ -45,6 +45,8 @@
         <div class="ui segment" ng-include="'app/views/editor/text.html'"></div>
       </div>
       <div style="text-align: right; margin-top: 14px">
+        <div ng-if="base_id" class="citra-note" style="text-align:left; margin-bottom: 6px"><i class="info circle icon"></i>{{_('BASE_EDITOR_NOTE')}}</div>
+        <div ng-if="file_path" class="citra-note" style="text-align:left; margin-bottom: 6px"><i class="info circle icon"></i>{{_('BASE_FILE_NOTE')}} <code>{{file_path}}</code></div>
         <div ng-if="save_error" class="ui small negative message" style="text-align:left">{{save_error}}</div>
         <div class="ui button" ng-click="gotoLibrary()">{{_('CANCEL')}}</div>
         <div class="ui blue button" ng-class="{'disabled': forms.general.$invalid || forms.reqobj.$invalid || forms.intruder.$invalid || forms.refills.$invalid || forms.small_conditions.$invalid}" ng-click="save()">{{_('SAVE')}}</div>
@@ -82,7 +84,7 @@
   </div>
   <div class="actions">
     <div class="three fluid ui inverted buttons">
-      <a class="ui cancel red basic inverted button" href="#/library">
+      <a class="ui cancel red basic inverted button" ng-click="back()">
         <i class="remove icon"></i>
         {{_('DONT_SAVE')}}
       </a>

@@ -7,12 +7,19 @@ Create and edit your own quests for **Monster Hunter 4 Ultimate** (3DS) and play
 every editing feature of the original is kept, but the proxy it used to send quests to the game, which
 stopped working when the 3DS online services closed, is replaced by **writing the quests straight into the
 game's event quest files**, with automatic backups. There is no ROM hack: the game is never changed.
+Optionally, the game's **own quests** (Village, Gathering Hall, Arena) can be edited too, as a **Citra
+mod** that is added next to the game and removed in one click.
 A Windows program, with an English or French interface.
 
 **To start:** green *Code* button > *Download ZIP*, unzip it, double-click **`MH4U Quest Editor.exe`**.
 Nothing to install or build. Updates come later from *Settings > Check for updates*.
 
-Version 1.0.0 is the first public release. Compared with the original editor it adds, among others,
+**New in 1.1.0:** the **Base game quests** page (the game's own quests edited as a Citra mod, and
+`.1BBFD18E` quest files extracted from the game), **Previous versions** (go back to the version you had
+before an update), **Clean Citra** and a **complete cleaner** (uninstall) that keeps all your work in one
+folder.
+
+Version 1.0.0 was the first public release. Compared with the original editor it adds, among others,
 **automatic quest IDs** and an **ID picker**, a **quest check** (a ⚠ badge lists what the game may refuse
 with *"You cannot accept this Quest data"*, with one-click fixes), **auto-fill** of rewards, Supply Box and
 small monsters from the official quests, the game's **original quests brought back from your
@@ -36,6 +43,8 @@ backups**, **collections** and **backups** of the library, a built-in **Guide**,
 * **Use at your own risk.** Editing quest files can corrupt a save or crash the game. The code is
   provided "as is" under the MIT licence, without warranty. **Keep backups** (see
   [What the editor changes and what to back up](#what-the-editor-changes-and-what-to-back-up)).
+* The *Base game quests* page works from the game files **you extracted from your own copy**. Do not
+  share the `quest00.arc` / `quest01.arc` it builds: they hold the game's data.
 * Please do not use modified quests to disturb other players online.
 
 More in [SECURITY.md](SECURITY.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
@@ -48,13 +57,15 @@ More in [SECURITY.md](SECURITY.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 4. [Quick start: your first custom quest](#quick-start-your-first-custom-quest)
 5. [What the editor changes and what to back up](#what-the-editor-changes-and-what-to-back-up)
 6. [Quest IDs](#quest-ids)
-7. [Real 3DS](#real-3ds)
-8. [What was tested, and what was not](#what-was-tested-and-what-was-not)
-9. [Advice](#advice)
-10. [Share your experience](#share-your-experience)
-11. [Troubleshooting](#troubleshooting)
-12. [Command line, tests and tools](#command-line-tests-and-tools)
-13. [Security, credits and licence](#security-credits-and-licence)
+7. [Base game quests (Citra mod)](#base-game-quests-citra-mod)
+8. [Previous versions, Clean Citra and uninstall](#previous-versions-clean-citra-and-uninstall)
+9. [Real 3DS](#real-3ds)
+10. [What was tested, and what was not](#what-was-tested-and-what-was-not)
+11. [Advice](#advice)
+12. [Share your experience](#share-your-experience)
+13. [Troubleshooting](#troubleshooting)
+14. [Command line, tests and tools](#command-line-tests-and-tools)
+15. [Security, credits and licence](#security-credits-and-licence)
 
 ## What it does
 
@@ -68,10 +79,11 @@ write is preceded by a backup of the six files.
 |---|---|
 | **Quest Library** | Your quests, kept by the editor: edit, copy, export / import (`.mib`, `.cmib`), collections, *To game*, *Send selected to game*, *Backup library* / *Restore library*. The *Citra* box at the top says which save was found. |
 | **In-game quests** | What is in the game: *Event quests* (`quest1`-`quest3`), *Challenge* (`quest4`), *Episodic* (`quest5`), *Palicos* (`otomo1`) and *Backups*. Copy to the library, put a quest in a slot, replace or clear your own quests, bring back an official quest from a backup, restore a backup. |
+| **Base game quests** | The game's own quests (500, read from your extracted `romfs`): edit them in the same editor, install the result in Citra as a mod, remove it; import / export `.1BBFD18E` (`.mib`) quest files, or edit such a file where it is. |
 | **Editor** | Tabs *General* (header, requirements and objectives, preview icons), *Monsters* (large, unstable, small), *Supply Box*, *Rewards*, *Text* (5 languages). |
 | **Palico editor** | The DLC palicos (`.otb`), from the original editor. |
 | **Guide** | What the numbers mean, measured from the game: monster stats with a calculator, monsters, the *Special* field, quest IDs, maps, hidden parameters. A copy is in [docs/GUIDE.md](docs/GUIDE.md). |
-| **Settings** | Citra folder, backups, language, credits. |
+| **Settings** | Citra folder, game files (`romfs`), backups, updates and previous versions, *Maintenance* (*Clean Citra*, complete cleaner), credits. |
 
 ### Features
 
@@ -105,7 +117,14 @@ write is preceded by a backup of the six files.
   backups** (`Library_Backups`: every 12 hours, before *Delete all* and before a restore, or with the
   button; 30 kept), restored in one click or from a `.cmib` file.
 * **Ctrl+F** in every page (guide, editor tabs...), and the interface text can be selected and copied.
-* **Updates from GitHub** in one click (*Settings > Check for updates*), with the list of changes.
+* **Base game quests:** the Village, Gathering Hall and Arena quests of the game, edited like any quest
+  and installed in Citra as a mod (`load\mods\<title id>`); your extracted game files are only read.
+  Quest files extracted with an ARC tool (`m10101.1BBFD18E`) can be imported, exported, or edited where
+  they are.
+* **Updates from GitHub** in one click (*Settings > Check for updates*), with the list of changes, and
+  **previous versions** kept to go back.
+* **Clean Citra** (the game's files as the editor found them) and a **complete cleaner** that saves all
+  your work in one folder, then removes every trace of the editor.
 * **English or French** for everything added by this edition; the original interface also exists in
   Spanish, German, Italian and Chinese.
 
@@ -133,6 +152,10 @@ write is preceded by a backup of the six files.
 <img src="docs/images/guide.png" width="400" alt="The built-in guide: monster stats and calculator">
 <img src="docs/images/french.png" width="400" alt="The editor in French">
 </p>
+<p align="center">
+<img src="docs/images/basegame.png" width="400" alt="Base game quests: the game's own quests, edited and installed as a Citra mod">
+<img src="docs/images/maintenance.png" width="400" alt="Settings: Clean Citra and the complete cleaner">
+</p>
 
 ## Requirements
 
@@ -141,6 +164,7 @@ write is preceded by a backup of the six files.
 | **Game** | Your own legal copy of *Monster Hunter 4 Ultimate*. The **European** version was used for everything (extra data `00001261`). The North American version (`00001263`) is recognised but untested; the Japanese *MH4G* was not studied. |
 | **To play** | **Citra** (or a fork: Lime3DS, Azahar...), **or** a real 3DS with custom firmware and a save manager such as **Checkpoint** / JKSM (untested). Start the game **once** so that its quest files exist. |
 | **Computer** | **Windows** (tested). Nothing to install: the program comes with its runtime (NW.js). |
+| **Optional** | The game's **`romfs`** folder, extracted from your own copy (Citra: right-click the game > *Dump RomFS*), for the *Base game quests* page. |
 | **Optional** | **Node.js**, to run the tests; **Python 3**, to rebuild the exe from the sources. |
 
 No internet connection is needed. The editor only goes online when you press *Settings > Check for
@@ -167,8 +191,10 @@ The quest library of dasding's editor is found again automatically: the editor k
 *Settings* (gear icon of the library) > **Check for updates**: the editor reads the version number and
 the list of changes on GitHub and shows what is new. **Download and install** replaces
 `MH4U Quest Editor.exe` (about 30 MB) and nothing else: your library, backups and settings stay as they
-are. The previous program is kept as `MH4U Quest Editor.exe.old` until the next start; **Restart now**
-starts the new version. A copy made with `git clone` can also be updated with `git pull`.
+are. The program it replaces is kept in the **`Previous versions`** folder next to it (the 3 newest), and
+*Settings > Previous versions > Go back to...* puts it back in one click if a new version does not suit
+you (the version you leave is kept in its turn, so you can come back). **Restart now** starts the new
+version. A copy made with `git clone` can also be updated with `git pull`.
 
 <p align="center"><img src="docs/images/update.png" width="560" alt="Settings: Check for updates"></p>
 
@@ -199,13 +225,17 @@ If the game freezes or refuses the quest, restore the backup (*In-game quests > 
 | **Game backups** | `Backups\<date>_<reason>\` next to the exe (or the folder chosen in *Settings*): the six files, `backup.json`, and an `index.json` that lists their quests | Before every write (skipped when nothing changed since the last one), and *Backup game quests* |
 | **Library backups** | `Library_Backups\` next to the `Backups` folder: one `.cmib` file per backup, the 30 newest are kept | Every 12 hours when the library opens, before *Delete All*, before a restore, and *Backup library* |
 | **Your library** | Inside the editor's NW.js profile (browser storage of the app named `mh4u-quest-editor`), like the original editor | Always |
+| **Base game edits** (optional) | `Base_Game_Mod\edits\m<ID>.mib` next to the `Backups` folder; the mod built from them in `Base_Game_Mod\romfs\loc\data\` | *Save* in the editor opened from *Base game quests*; *Install in Citra* |
+| **Base game mod in Citra** (optional) | `<Citra>\load\mods\<title id>\romfs\loc\data\quest00.arc` / `quest01.arc` and `mh4u_quest_editor_mod.json` (the list of these files). A file of another mod found there is kept in `Base_Game_Mod\replaced` and put back | *Install in Citra*; deleted by *Remove from Citra* and *Clean Citra* |
+| **A `.1BBFD18E` / `.mib` file you open** | The file itself; its first version kept next to it as `.orig` | *Edit a .1BBFD18E / .mib file...* then *Save* |
 | **Files you export** | Where you choose | *Export*, *Save a copy as a file...* |
-| **The program itself** | `MH4U Quest Editor.exe`; the previous one kept as `MH4U Quest Editor.exe.old` until the next start | *Settings > Check for updates > Download and install* |
+| **The program itself** | `MH4U Quest Editor.exe`; the one it replaces kept in `Previous versions\` (3 newest) | *Download and install*, *Go back to...* |
+| **The kept-files folder** of the complete cleaner | The folder you choose (the Desktop by default) | *Settings > Maintenance > Complete cleaner* |
 
-Besides Citra's settings file (`config\qt-config.ini`, only read, to find a custom SD card folder), the
-editor reads and writes nothing else: not the ROM, not your game save (`user1`), nothing in Citra's
-other folders. A file is always written to a temporary file first, then renamed, so a crash
-never leaves half a file.
+Besides Citra's settings file (`config\qt-config.ini`, only read, to find a custom SD card folder) and
+your extracted game files (`romfs`, only read), the editor reads and writes nothing else: not the ROM,
+not your game save (`user1`), nothing else in Citra's folders. A file is always written to a temporary
+file first, then renamed, so a crash never leaves half a file.
 
 **What you should back up yourself, before your first write:**
 
@@ -247,6 +277,55 @@ and it keeps each kind of quest in its own file:
 
 The details, with the full list of IDs and their status in your game, are in *Guide > Quest IDs*.
 
+## Base game quests (Citra mod)
+
+The game's own quests are not in the save: they are in the game itself, in two archives of its `romfs`
+(`loc\data\quest00.arc` and `quest01.arc`, 500 quests). The editor never changes your game: it builds
+modified copies of these archives and gives them to Citra as a **mod** (Citra loads a file of
+`load\mods\<title id>\romfs` instead of the game's own).
+
+1. **Extract the `romfs`** of your own copy of the game: in Citra, right-click MH4U in the game list >
+   **Dump RomFS** (the editor finds it there by itself), or with a 3DS tool. Elsewhere, choose it in
+   *Settings > Game files (romfs)* (the `romfs` folder or the folder holding it).
+2. Library > **Base game quests**: the quests by place (*Village*, *Gathering Hall*, *Arena*, *Other*),
+   with a search. **Edit** opens the usual editor; **Save** keeps your version in `Base_Game_Mod\edits`.
+   A quest keeps its **ID** and its place in the game's quest lists.
+3. **Install in Citra**: the archives holding edited quests are rebuilt (the other quests keep their
+   exact bytes) and copied into Citra's mod folder. **Start or restart the game.**
+4. **Remove from Citra** deletes exactly the files the editor installed; your edits stay in the editor.
+   **Restore the original** (orange button) puts back the game's version of one quest.
+
+The **title ID** (the name of the mod folder) is read from `exheader.bin` next to `romfs`, from the name
+of Citra's dump folder or from the save found: `0004000000126100` (Europe) or `0004000000126300`
+(North America). It can be chosen in *Settings*.
+
+**Quest files `.1BBFD18E`.** ARC tools extract the quests of these archives as `m10101.1BBFD18E` files
+(plain `.mib`). The page can **import** one into a quest (it takes that quest's ID), **export** a quest
+as such a file, or open one with **Edit a .1BBFD18E / .mib file...** to change it where it is (its first
+version is kept next to it as `.orig`), for those who rebuild the archives with their own tools. Imported
+into the library, such a file becomes a custom quest with an automatic ID.
+
+**Multiplayer:** every player must have the same mod files; a player without them plays the game's own
+version of the quest. **Real 3DS** (Luma3DS with game patching enabled; untested): copy the content of
+`Base_Game_Mod\romfs` to `luma\titles\<title id>\romfs` on the SD card.
+
+## Previous versions, Clean Citra and uninstall
+
+*Settings* has three tools for going back:
+
+* **Previous versions:** the version replaced by an update is kept in `Previous versions\`;
+  **Go back to...** swaps it with the running one (kept in its turn), then restart. Version 1.0.0 has no
+  such list: from it, use *Check for updates* to come back.
+* **Clean Citra:** the game's quest files go back to the **oldest backup** (the state found before the
+  editor's first change; a `before-clean` backup of the current files is made first), and the Base game
+  mod files the editor installed are deleted. Your library and backups stay. Quests added to the game's
+  files after that backup are removed (they stay in the safety backup).
+* **Complete cleaner (uninstall):** first saves everything you made in a new folder (the Desktop by
+  default): the library (`library.cmib`, and every quest and palico as a file), the game's current quest
+  files with each of their quests as a `.mib`, and the `Backups`, `Library_Backups` and `Base_Game_Mod`
+  folders (moved). Then it cleans Citra, erases the editor's library and settings, and deletes its storage
+  folder once you close it. You can then delete the program folder: nothing of the editor is left.
+
 ## Real 3DS
 
 The quest files of a real console are the same as Citra's, so:
@@ -256,7 +335,8 @@ The quest files of a real console are the same as Citra's, so:
    `quest1`..`quest5`.
 3. Write your quests, then restore the extra data to the 3DS with Checkpoint.
 
-The author has **not** tried this on real hardware: please tell how it went.
+Edited base game quests are a romfs mod: see [Base game quests](#base-game-quests-citra-mod). The author
+has **not** tried this on real hardware: please tell how it went.
 
 ## What was tested, and what was not
 
@@ -275,8 +355,12 @@ rests on a test in the game and what rests on reading the game's files.
 | Monster stats (HP, damage, tolerances): table of 141 rows read from the game's program | 🔎 The order of the 5 tolerance columns and the meaning of *Stamina* / *Status* are not confirmed; values above 140 are not documented |
 | Original quests from the backups, backups as a source, library backups and restore | 🔎 Checked by the tests and in a browser with copies of real files |
 | Challenge IDs 61251-61280, palico slots after the first | ⚠️ Experimental |
-| *Check for updates* (version, changes, download, exe swapped, restart) | 🔎 Checked in a browser against a fake copy of the repository; the first real update will be the first after 1.0.0 |
-| Online play with other players | ❔ The game is not modified, so it should keep working when every player has the same quest; not tried |
+| *Check for updates* (version, changes, download, exe swapped, restart) | 🔎 Checked in a browser against a fake copy of the repository; the update from 1.0.0 to 1.1.0 is the first real one |
+| Base game quests: the 500 quests of the European game read and written back unchanged; `quest00.arc` / `quest01.arc` rebuilt **byte for byte** when nothing is edited; an edited quest read back from the rebuilt archive | ✅ Tests |
+| Base game quests: the mod loaded by Citra and an edited quest played | ❔ **Not tried in the game yet** (Citra's mod folder is a standard feature; please report) |
+| Install / remove of the mod, another mod's file kept aside, `.1BBFD18E` import / export / editing in place | 🔎 Tests and a browser with copies of the game files |
+| *Previous versions*, *Clean Citra*, complete cleaner | 🔎 Tests on copies of real files and in a browser; the deletion of the editor's storage folder after it closes runs only on Windows (not tested on a real install) |
+| Online play with other players | ❔ The game is not modified, so it should keep working when every player has the same quest (and the same mod files for base game quests); not tried |
 | **Real 3DS**, North American and Japanese versions, Lime3DS / Azahar | ❔ Not tested by the author: please report |
 
 Not possible without modifying the game (ROM hacking): new monsters, maps or items, or more than
@@ -294,6 +378,8 @@ the save, not from the quest (see *Guide > Hidden parameters*).
 * Watch the **⚠ badge**: it warns about what can make the game refuse a quest.
 * Use the **auto-fill** buttons and the **standard values** instead of typing raw numbers.
 * Share quests as **`.mib`** files from the library (or `.cmib` for a collection), never the raw game files.
+* For base game quests, change **one quest at a time** and test it before the next one; *Remove from
+  Citra* brings the game back at once.
 
 ## Share your experience
 
@@ -322,7 +408,11 @@ it better.** Please:
 | My library is empty or wrong | *Restore library* (library page) lists the library backups; *Restore from a .cmib file...* for a file you kept. |
 | *Check for updates* fails | Check the internet connection, or download the new version from the GitHub page (*Download ZIP*) and copy `MH4U Quest Editor.exe` over yours. The program's folder must be writable (not in *Program Files*). |
 | The emulator-running warning stays | Close Citra / Lime3DS / Azahar completely (also from the system tray), then refresh. |
-| I want everything back as it was | *In-game quests > Backups* and restore the oldest backup, or copy back your own copy of the `user` folder. |
+| A base game quest did not change | Press *Install in Citra* (the page says when Citra is not up to date), then restart the game. Check the title ID (*Settings*) against the title ID of your game in Citra (right-click > *Properties*). |
+| The game crashes after a base game edit | *Base game quests > Remove from Citra* (or *Restore the original* for that quest, then *Install in Citra*). |
+| *Base game quests* finds no game files | Dump the romfs from Citra (right-click the game > *Dump RomFS*), or choose the folder in *Settings > Game files (romfs)*; it must hold `loc\data\quest00.arc` and `quest01.arc`. |
+| A new version does not suit me | *Settings > Previous versions > Go back to...*, then restart. |
+| I want everything back as it was | *Settings > Maintenance > Clean Citra* (oldest backup and mod files removed), or copy back your own copy of the `user` folder. To remove the editor itself: *Complete cleaner*. |
 
 ## Command line, tests and tools
 
@@ -344,17 +434,21 @@ alone (exe, runtime, documents) in `dist/`, for a GitHub release.
 **Tests** (Node.js; the tests that read game files need a folder holding `quest1`..`quest5` and
 `otomo1`, for example one of your game backups; nothing of the game is in the repository):
 
-    node tests/run_all.js <folder with quest1..quest5 and otomo1>
+    node tests/run_all.js <folder with quest1..quest5 and otomo1> --romfs <romfs folder>
 
 `test_core.js` (encryption and pack format, byte-for-byte rewrite), `test_mib_roundtrip.js` (every quest
 read, exported and read again), `test_autoid.js` (automatic IDs against the real files),
 `test_check.js` (quest check), `test_library_collections.js` (collections and library backups),
-`test_updater.js` (versions, release notes, check of a downloaded exe).
+`test_updater.js` (versions, release notes, check of a downloaded exe, previous versions),
+`test_arc.js` (ARC archives read and rebuilt byte for byte), `test_basegame.js` (base game quests: edits,
+mod build, install / remove, `.1BBFD18E` files), `test_maintenance.js` (*Clean Citra*, complete cleaner).
+Each part runs only with the files it needs.
 
 **Interface tests and screenshots** (Python 3 with Playwright, Chrome): `tests/ui/serve.py` serves the
 application to a browser with an in-memory copy of the game files (`tests/ui/shim.js` stands in for
 NW.js), and `tests/ui/screenshots.py` walks through the main features and takes the pictures of
-`docs/images/`; `tests/ui/test_update_ui.py` runs *Check for updates* against a fake repository. See
+`docs/images/`; `tests/ui/test_update_ui.py` runs *Check for updates* against a fake repository and
+`tests/ui/test_basegame_ui.py` the *Base game quests* page, *Previous versions* and *Maintenance*. See
 the top of each file.
 
 **Game data:** `source/app/data/gamedata.js` holds the facts the editor needs (difficulty table, base
@@ -363,9 +457,12 @@ computed from the author's copy of the game with the scripts of `tools/gamedata/
 
 **Layout:** `app/utils/citra_core.js` (encryption and format of the game files), `citra.js` (finding
 Citra, reading, planning and writing, backups), `mib.js` (quest format, import / export), `otb.js`
-(palicos), `library.js` (library, collections, `.cmib`), `updater.js` (updates from GitHub), `gamedata.js` + `data/gamedata.js` (game data,
+(palicos), `library.js` (library, collections, `.cmib`), `updater.js` (updates from GitHub, previous
+versions), `arc_core.js` (ARC archives), `basegame.js` (base game quests and the Citra mod),
+`maintenance.js` (*Clean Citra*, complete cleaner), `gamedata.js` + `data/gamedata.js` (game data,
 auto-fill, quest check, IDs), `findbar.js` (Ctrl+F); `app/views/library/`, `editor/` (with
-`editor_extras.js`), `game/` (*In-game quests*), `guide/`, `palico_editor/`, `settings/`;
+`editor_extras.js`), `game/` (*In-game quests*), `basegame/` (*Base game quests*), `guide/`,
+`palico_editor/`, `settings/`;
 `app/locales/citra_texts.js` (texts of this edition, English and French). Technical notes on the files
 and what was found in the game: [docs/RESEARCH.md](docs/RESEARCH.md).
 

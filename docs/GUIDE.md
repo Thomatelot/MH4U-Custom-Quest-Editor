@@ -438,3 +438,22 @@ These values are stored in every quest but have no field in the original editor.
 | Special values | every value used by an official quest is now selectable, see Special. |
 | Relic weapons and armors | Relics (Battered, Seasoned, Venerable, Champion's, Beshackled; items 762–767 and 1650–1653) can be put in any reward table, but they only turn into a chosen weapon type, armor series or armor piece when a **bias** is set. That bias is not stored in the quest file: expedition quests (ids 45000–45002, Everwood) take it from the save data (weapon type, armor series, armor piece), and the quest only carries a gathering rank and a carving rank. A custom quest can therefore give relics, but not choose what they become; this would need a change of the save file. Research only, not implemented in the editor. |
 | Monster restrictions | read from the game itself: the list of the original editor had 16 errors. |
+
+## Base game quests
+
+The game's own quests are not in the save but in the game, in two archives of its romfs. The Base game quests page reads them from the romfs you extracted (only read), and installs your edited versions in Citra as a mod: Citra loads a file found in `load\mods\<title id>\romfs` instead of the game's own.
+
+|  |  |
+|---|---|
+| loc\data\quest00.arc | 207 quests: the Village (Caravan) quests, IDs 1 to 2628, and 11 others. |
+| loc\data\quest01.arc | 301 quests: the Gathering Hall (IDs 10101 to 11038), the Arena (20001 to 22006) and special entries (45000 and up). |
+| In both | 8 quests (10709, 10722, 10725, 11014, 11023, 11030, 11036, 45100) are stored in the two archives: the editor changes both copies. |
+| Files | Each quest is a plain .mib file named `loc\quest\m10101`, of type `0x1BBFD18E` (hence the name `m10101.1BBFD18E` given by ARC tools). Archives: MT Framework ARC, version 0x13, zlib. |
+| Title ID | 0004000000126100 (Europe), 0004000000126300 (North America). |
+
+### What to change
+
+* A quest keeps its **ID** and its place in the quest lists: the lists, the unlock order and the urgent / key quests seem to be decided elsewhere in the game (not verified in the game yet): do not expect a change of star rank or quest type to move a quest to another list.
+* Monsters, their stats, the map, the time, rewards, Supply Box, fees and texts are the usual fields, as for a custom quest.
+* The Village quests have their own rewards and conditions in the story: start with small changes, test, then go on.
+* Quests without a title are unused entries or special parts of the game (training, tours): better left alone.
