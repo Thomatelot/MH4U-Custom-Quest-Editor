@@ -86,10 +86,104 @@
       res.on("end", function() { var b = Buffer.concat(chunks); cb(null, binary ? b : b.toString("utf8")); });
     }).on("error", function(e) { cb(e); });
   }
+  // Windows' own downloaders (curl.exe, then PowerShell): they use the certificates and TLS of Windows,
+  // kept up to date by Windows Update. The runtime of the editor (Chromium and Node of 2015) may not know
+  // the authorities of today's certificates ("certificate not trusted").
+  var cp = null;
+  function childProcess() { return cp || (cp = window.MH4U_CHILD_PROCESS || require("child_process")); }
+  function sysTools() {
+    var root = process.env.SystemRoot || process.env.windir || "C:\\Windows", out = [];
+    if (window.MH4U_SYS_TOOLS) { return window.MH4U_SYS_TOOLS; }          // the tests
+    if (process.platform !== "win32") { return [{ kind: "curl", exe: "curl" }]; }
+    // a 32-bit program sees System32 as SysWOW64: Sysnative reaches the real one
+    ["Sysnative", "System32", "SysWOW64"].forEach(function(d) {
+      var p = path.join(root, d, "curl.exe");
+      if (fs.existsSync(p)) { out.push({ kind: "curl", exe: p }); }
+    });
+    ["Sysnative", "System32", "SysWOW64"].forEach(function(d) {
+      var p = path.join(root, d, "WindowsPowerShell", "v1.0", "powershell.exe");
+      if (fs.existsSync(p)) { out.push({ kind: "ps", exe: p }); }
+    });
+    // one curl and one PowerShell: the copies of the other folders would answer the same
+    return out.filter(function(t, i) {
+      return !out.slice(0, i).some(function(u) { return u.kind === t.kind; });
+    });
+  }
+  function psQuote(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+  function toolArgs(t, url, file, revokeOption) {
+    if (t.kind === "curl") {
+      return ["-f", "-s", "-S", "-L", "--max-redirs", "5", "--connect-timeout", "30", "--retry", "2"]
+        .concat(revokeOption ? ["--ssl-revoke-best-effort"] : []).concat(["-o", file, url]);
+    }
+    return ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
+      "$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';" +
+      "try{[Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor 3072}catch{};" +
+      "try{Invoke-WebRequest -UseBasicParsing -Uri " + psQuote(url) + " -OutFile " + psQuote(file) + "}" +
+      "catch{$e=$_.Exception;$c=0;try{$c=[int]$e.Response.StatusCode}catch{};if($c){[Console]::Error.WriteLine('HTTP '+$c)}" +
+      "else{[Console]::Error.WriteLine($e.Message)};exit 1}"];
+  }
+  function sysGetWith(t, url, binary, onProgress, cb, revokeOption) {
+    var file = path.join(require("os").tmpdir(), "mh4u-quest-editor-dl-" + process.pid + "-" + Date.now() + ".tmp");
+    var timer = null, child;
+    function clean() { if (timer) { clearInterval(timer); timer = null; } try { fs.unlinkSync(file); } catch (e) {} }
+    try {
+      child = childProcess().execFile(t.exe, toolArgs(t, url, file, revokeOption),
+        { timeout: binary ? 15 * 60 * 1000 : 60 * 1000, maxBuffer: 1024 * 1024, windowsHide: true },
+        function(err, stdout, stderr) {
+          var msg, m, data;
+          if (timer) { clearInterval(timer); timer = null; }
+          if (err) {
+            msg = String(stderr || "").replace(/^\s+|\s+$/g, "").split(/\r?\n/).pop() || err.message;
+            clean();
+            // an old curl.exe (Windows 10 1803-1903) does not know --ssl-revoke-best-effort
+            if (t.kind === "curl" && revokeOption && (err.code === 2 || /option|unknown/i.test(msg))) {
+              return sysGetWith(t, url, binary, onProgress, cb, false);
+            }
+            m = /(?:error:? |HTTP )(\d{3})\b/.exec(msg);
+            if (m && (t.kind === "ps" || err.code === 22)) { return cb(httpError(parseInt(m[1], 10))); }
+            return cb(new Error(msg));
+          }
+          try { data = fs.readFileSync(file); } catch (e) { clean(); return cb(e); }
+          clean();
+          if (onProgress) { onProgress(data.length, data.length); }
+          cb(null, binary ? data : data.toString("utf8"));
+        });
+    } catch (e) { clean(); return cb(e); }
+    if (onProgress && binary) {
+      timer = setInterval(function() { try { onProgress(fs.statSync(file).size, 0); } catch (e) {} }, 500);
+    }
+    return child;
+  }
+  function sysGet(url, binary, onProgress, cb) {
+    var tools = sysTools(), errors = [];
+    (function next(i) {
+      if (i >= tools.length) { return cb(errors.length ? new Error(errors.join(" / ")) : null, null, !errors.length); }
+      sysGetWith(tools[i], url, binary, onProgress, function(err, data) {
+        if (!err || err.http) { return cb(err, data); }
+        errors.push((tools[i].kind === "curl" ? "curl" : "PowerShell") + ": " + err.message);
+        next(i + 1);
+      }, tools[i].kind === "curl" && process.platform === "win32");
+    })(0);
+  }
+  // Chromium first; then Windows' downloaders; then Node. An answer of the server (404...) is final.
+  // When everything fails, the message lists what each one said.
   function get(url, binary, onProgress, cb) {
+    var errors = [];
     xhrGet(url, binary, onProgress, function(err, data) {
-      if (!err || err.http) { return cb(err, data); }     // an answer of the server (404...) is final
-      try { nodeGet(url, binary, onProgress, cb, 0); } catch (e) { cb(err); }
+      if (!err || err.http) { return cb(err, data); }
+      errors.push("Chromium: " + err.message);
+      sysGet(url, binary, onProgress, function(err2, data2, none) {
+        if (!err2 && !none) { return cb(null, data2); }
+        if (err2 && err2.http) { return cb(err2); }
+        if (err2) { errors.push(err2.message); }
+        try {
+          nodeGet(url, binary, onProgress, function(err3, data3) {
+            if (!err3 || err3.http) { return cb(err3, data3); }
+            errors.push("Node: " + err3.message);
+            cb(new Error(errors.join(" / ")));
+          }, 0);
+        } catch (e) { errors.push("Node: " + e.message); cb(new Error(errors.join(" / "))); }
+      });
     });
   }
   function bust(url) { return url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now(); }
@@ -286,7 +380,8 @@
       // for the tests
       _cmpVersions: cmpVersions,
       _newerNotes: newerNotes,
-      _appInfo: appInfo
+      _appInfo: appInfo,
+      _get: get
     };
   }]);
 }();

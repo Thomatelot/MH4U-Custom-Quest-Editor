@@ -7,7 +7,7 @@
   var v5 = {
     major: 1,
     minor: 1,
-    patch: 0
+    patch: 1
   };
   v1.factory("$config", [function() {
     var v1 = {

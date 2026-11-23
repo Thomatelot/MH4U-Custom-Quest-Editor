@@ -20,7 +20,9 @@ changed; a quest copied unchanged from the game is Capcom's data, so do not post
 * It runs **offline**. The only exception is *Settings > Check for updates*: only when you click it, the
   editor reads two public files of this repository (`source/package.json` and `CHANGELOG.md`, from
   `raw.githubusercontent.com`) and, if you then click *Download and install*, downloads
-  `MH4U Quest Editor.exe` from there. The download must be the editor, of the announced version (checked
+  `MH4U Quest Editor.exe` from there. When the editor's own runtime cannot connect, the same public files
+  are downloaded with Windows' `curl.exe` or PowerShell (`Invoke-WebRequest`), started for that download
+  only, into a temporary file that is deleted right after. The download must be the editor, of the announced version (checked
   before anything is written). Nothing about you, your game or your quests is sent; GitHub only sees
   ordinary requests for public files. The other links of *Settings* open your web browser. The proxy,
   upload, update and statistics features of the original editor were removed.

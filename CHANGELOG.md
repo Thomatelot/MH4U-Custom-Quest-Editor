@@ -3,6 +3,15 @@
 The Citra edition continues dasding's *MH4U Custom Quest Editor* (last version 2.1.5, 2016). Its own
 version numbers start again at 1.0.0 with this first public release.
 
+## 1.1.1
+
+* **Check for updates** failed with *"certificate not trusted"*: the editor's runtime (Chromium and Node
+  of 2015) does not know the certificate authorities GitHub uses today. The editor now also downloads
+  through Windows' own tools (`curl.exe`, then PowerShell), which use the certificates of Windows, kept
+  up to date by Windows Update. When every way fails, the message says what each one answered.
+* Versions 1.0.0 and 1.1.0 cannot update themselves for this reason: replace `MH4U Quest Editor.exe` by
+  hand once (see the README, *Updating*). Later updates work from the editor.
+
 ## 1.1.0
 
 Ideas from the author and the testers.

@@ -85,4 +85,47 @@ if (fs.existsSync(exe)) {
   assert.strictEqual(real.version, pj.version, 'the exe at the root is built from source/ (run tools/build_exe.py)');
   console.log('exe of the repository: version', real.version);
 }
-console.log('updater: all assertions passed');
+
+// downloads: Chromium fails (as with the runtime's old certificates) -> Windows' downloader (curl here) ->
+// Node; an answer of the server is final; when everything fails, each one's message is given
+function downloads(done) {
+  var http = require('http'), cp = require('child_process');
+  if (!fs.existsSync('/usr/bin/curl') && process.platform !== 'win32') { console.log('downloads: skipped (no curl)'); return done(); }
+  var srv = http.createServer(function (req, res) {
+    if (req.url.indexOf('/pkg') === 0) { res.end('{"version":"9.9.9"}'); }
+    else if (req.url.indexOf('/big') === 0) { res.end(Buffer.alloc(300000, 5)); }
+    else { res.statusCode = 404; res.end('no'); }
+  }).listen(0, '127.0.0.1', function () {
+    var base = 'http://127.0.0.1:' + srv.address().port;
+    function FailingXHR() {} FailingXHR.prototype.open = function () {};
+    FailingXHR.prototype.send = function () { var x = this; setTimeout(function () { x.onerror(); }, 1); };
+    var calls = [];
+    var spyCp = { execFile: function (exe, args, opt, cb) { calls.push(exe); return cp.execFile(exe, args, opt, cb); } };
+    function mk(win) {
+      var g = load(__dirname + '/../source/app/utils/updater.js', { window: win, globals: { XMLHttpRequest: FailingXHR } }).$updater;
+      return g[g.length - 1]({ versionString: 'v1.1.0' });
+    }
+    var w1 = { MH4U_CHILD_PROCESS: spyCp }, u1 = mk(w1);
+    u1._get(base + '/pkg', false, null, function (err, txt) {
+      assert.ifError(err); assert.strictEqual(JSON.parse(txt).version, '9.9.9');
+      assert.strictEqual(calls.length, 1, 'got through curl');
+      var seen = 0;
+      u1._get(base + '/big', true, function (n) { seen = n; }, function (err2, buf) {
+        assert.ifError(err2); assert.strictEqual(buf.length, 300000); assert.strictEqual(buf[0], 5); assert.strictEqual(seen, 300000);
+        u1._get(base + '/missing', false, null, function (err3) {
+          assert.strictEqual(err3 && err3.http, 404, 'a 404 is final: ' + (err3 && err3.message));
+          // no Windows downloader works: Node is tried, then every message is given
+          var u2 = mk({ MH4U_SYS_TOOLS: [{ kind: 'curl', exe: '/nonexistent/curl' }] });
+          u2._get(base + '/pkg', false, null, function (err4, txt4) {
+            assert.ifError(err4); assert.strictEqual(JSON.parse(txt4).version, '9.9.9', 'Node as the last resort');
+            u2._get('http://127.0.0.1:1/x', false, null, function (err5) {
+              assert.ok(/Chromium: network error/.test(err5.message) && /curl: /.test(err5.message) && /Node: /.test(err5.message), err5.message);
+              srv.close(); console.log('downloads: ok'); done();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+downloads(function () { console.log('updater: all assertions passed'); });

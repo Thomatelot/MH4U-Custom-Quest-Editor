@@ -14,6 +14,9 @@ A Windows program, with an English or French interface.
 **To start:** green *Code* button > *Download ZIP*, unzip it, double-click **`MH4U Quest Editor.exe`**.
 Nothing to install or build. Updates come later from *Settings > Check for updates*.
 
+**1.1.1:** *Check for updates* works again (it failed with *"certificate not trusted"*). From 1.0.0
+or 1.1.0, replace the exe by hand once: see [Updating](#updating).
+
 **New in 1.1.0:** the **Base game quests** page (the game's own quests edited as a Citra mod, and
 `.1BBFD18E` quest files extracted from the game), **Previous versions** (go back to the version you had
 before an update), **Clean Citra** and a **complete cleaner** (uninstall) that keeps all your work in one
@@ -196,6 +199,13 @@ are. The program it replaces is kept in the **`Previous versions`** folder next 
 you (the version you leave is kept in its turn, so you can come back). **Restart now** starts the new
 version. A copy made with `git clone` can also be updated with `git pull`.
 
+**From 1.0.0 or 1.1.0:** these versions cannot download the update (*"certificate not trusted"*: their
+runtime of 2015 does not know the certificates GitHub uses today). Replace the program by hand once:
+download [`MH4U Quest Editor.exe`](https://github.com/Thomatelot/MH4U-Custom-Quest-Editor/raw/main/MH4U%20Quest%20Editor.exe)
+(or the ZIP of the repository), close the editor and copy the new exe over yours. Your library, backups
+and settings are kept. From 1.1.1 on, the editor downloads through Windows' own tools (`curl.exe`, then
+PowerShell, which use the certificates of Windows) when its runtime cannot connect.
+
 <p align="center"><img src="docs/images/update.png" width="560" alt="Settings: Check for updates"></p>
 
 ## Quick start: your first custom quest
@@ -355,7 +365,7 @@ rests on a test in the game and what rests on reading the game's files.
 | Monster stats (HP, damage, tolerances): table of 141 rows read from the game's program | 🔎 The order of the 5 tolerance columns and the meaning of *Stamina* / *Status* are not confirmed; values above 140 are not documented |
 | Original quests from the backups, backups as a source, library backups and restore | 🔎 Checked by the tests and in a browser with copies of real files |
 | Challenge IDs 61251-61280, palico slots after the first | ⚠️ Experimental |
-| *Check for updates* (version, changes, download, exe swapped, restart) | 🔎 Checked in a browser against a fake copy of the repository; the update from 1.0.0 to 1.1.0 is the first real one |
+| *Check for updates* (version, changes, download, exe swapped, restart) | 🔎 Checked in a browser against a fake copy of the repository; download through `curl` checked against a local server; the first real update is from 1.1.1 to the next version |
 | Base game quests: the 500 quests of the European game read and written back unchanged; `quest00.arc` / `quest01.arc` rebuilt **byte for byte** when nothing is edited; an edited quest read back from the rebuilt archive | ✅ Tests |
 | Base game quests: the mod loaded by Citra and an edited quest played | ❔ **Not tried in the game yet** (Citra's mod folder is a standard feature; please report) |
 | Install / remove of the mod, another mod's file kept aside, `.1BBFD18E` import / export / editing in place | 🔎 Tests and a browser with copies of the game files |
@@ -406,7 +416,7 @@ it better.** Please:
 | *No free slot* / no ID left | Clear one of your own quests in *In-game quests*, or replace it (*Replace*). Official quests stay locked. |
 | An official quest is missing from the game | *In-game quests*: its slot shows *Original quest* when one of your backups still holds it. |
 | My library is empty or wrong | *Restore library* (library page) lists the library backups; *Restore from a .cmib file...* for a file you kept. |
-| *Check for updates* fails | Check the internet connection, or download the new version from the GitHub page (*Download ZIP*) and copy `MH4U Quest Editor.exe` over yours. The program's folder must be writable (not in *Program Files*). |
+| *Check for updates* fails | *"certificate not trusted"* in 1.0.0 or 1.1.0: replace the exe by hand once (see [Updating](#updating)). Otherwise check the internet connection, or download the new version from the GitHub page (*Download ZIP*) and copy `MH4U Quest Editor.exe` over yours. The program's folder must be writable (not in *Program Files*). |
 | The emulator-running warning stays | Close Citra / Lime3DS / Azahar completely (also from the system tray), then refresh. |
 | A base game quest did not change | Press *Install in Citra* (the page says when Citra is not up to date), then restart the game. Check the title ID (*Settings*) against the title ID of your game in Citra (right-click > *Properties*). |
 | The game crashes after a base game edit | *Base game quests > Remove from Citra* (or *Restore the original* for that quest, then *Install in Citra*). |
