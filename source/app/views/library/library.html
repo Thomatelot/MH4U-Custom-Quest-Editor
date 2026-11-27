@@ -10,18 +10,20 @@
       <div ng-hide="filename">
         <h2 class="ui center aligned icon header">
           <i id="dragdropicon" class="massive text file outline icon"></i>
-          <span id="file-incoming-message">Drop a <code>.mib</code> file here!</span>
+          <span id="file-incoming-message" class="desktop-only-inline">Drop a <code>.mib</code> file here!</span>
+          <span class="mobile-only-inline">{{_('MOBILE_TITLE')}}</span>
         </h2>
 
-        <p>Start editing quests by dropping any encrypted/decrypted <code>.mib</code> file</p>
-        <p>...start a custom quest from scratch, or copy the quests already in your game (Citra)</p>
+        <p class="desktop-only">Start editing quests by dropping any encrypted/decrypted <code>.mib</code> file</p>
+        <p class="desktop-only">...start a custom quest from scratch, or copy the quests already in your game (Citra)</p>
+        <p class="mobile-only">{{_('MOBILE_EMPTY')}}</p>
         <div ng-click="importDialog()" class="ui small blue button">{{_('IMPORT')}}</div>
-        <div ng-click="open_lib_restore()" class="ui small orange basic button" title="{{_('LIBRARY_RESTORE_HELP')}}"><i class="history icon"></i>{{_('LIBRARY_RESTORE')}}</div>
+        <div ng-click="open_lib_restore()" class="ui small orange basic button desktop-only-inline" title="{{_('LIBRARY_RESTORE_HELP')}}"><i class="history icon"></i>{{_('LIBRARY_RESTORE')}}</div>
         <a href="#/editor" class="ui green compact button">{{_('NEW_QUEST')}}</a>
-        <a href="#/game" class="ui teal compact button"><i class="gamepad icon"></i>{{_('CITRA_GAME_QUESTS')}}</a>
-        <a href="#/base" class="ui brown compact button" title="{{_('BASE_BUTTON_HELP')}}"><i class="cubes icon"></i>{{_('BASE_BUTTON')}}</a>
+        <a href="#/game" class="ui teal compact button desktop-only-inline"><i class="gamepad icon"></i>{{_('CITRA_GAME_QUESTS')}}</a>
+        <a href="#/base" class="ui brown compact button desktop-only-inline" title="{{_('BASE_BUTTON_HELP')}}"><i class="cubes icon"></i>{{_('BASE_BUTTON')}}</a>
         <a href="#/guide" class="ui compact button"><i class="book icon"></i>{{_('GUIDE')}}</a>
-        <a href="#/settings" class="ui compact icon button" title="{{_('SETTINGS')}}"><i class="settings icon"></i></a>
+        <a href="#/settings" class="ui compact icon button desktop-only-inline" title="{{_('SETTINGS')}}"><i class="settings icon"></i></a>
         <div ng-show="error" class="ui large red label"><i class="remove icon"></i>{{_(error)}}</div>
       </div>
 
@@ -29,10 +31,11 @@
   </div>
   <div ng-show="list.length > 0" style="padding: 14px">
     <div class="ui segment" id="citrapanel">
-      <h1>{{_('CITRA_TITLE')}} <span class="citra-sub">{{_('CITRA_SUBTITLE')}}</span></h1>
+      <h1 class="desktop-only">{{_('CITRA_TITLE')}} <span class="citra-sub">{{_('CITRA_SUBTITLE')}}</span></h1>
+      <h1 class="mobile-only">{{_('MOBILE_TITLE')}}</h1>
       <div style="position: absolute; top: 6px; right: 6px; z-index: 1000">
         <a class="ui" href="#/guide" title="{{_('GUIDE')}}"><i class="large black book icon"></i></a>
-        <a class="ui" href="#/settings" title="{{_('SETTINGS')}}"><i class="large black settings icon"></i></a>
+        <a class="ui desktop-only-inline" href="#/settings" title="{{_('SETTINGS')}}"><i class="large black settings icon"></i></a>
       </div>
       <div id="language_changer" class="ui compact scrolling dropdown" style="position: absolute; right: 80px; top: 7px;background-color: transparent !important; z-index: 1000">
         <input type="hidden" name="country" value="{{i18n.current_locale()}}">
@@ -48,6 +51,12 @@
         </div>
       </div>
 
+      <div class="mobile-only" id="mobilepanel">
+        <p class="citra-note">{{_('MOBILE_HOW')}}</p>
+        <div class="ui small blue labeled icon button" ng-click="backup()"><i class="share icon"></i>{{_('MOBILE_EXPORT_ALL')}}</div>
+        <div class="ui small labeled icon button" ng-click="importDialog()"><i class="upload icon"></i>{{_('IMPORT')}}</div>
+      </div>
+      <div class="desktop-only">
       <div ng-if="citra.ok" class="citra-status">
         <i class="green check circle icon"></i>
         <b>{{citra.game.label}}</b> &mdash;
@@ -69,6 +78,7 @@
         <a ng-if="!citra.ok" class="ui small button" href="#/settings">{{_('CITRA_CHOOSE_FOLDER')}}</a>
         <img ng-if="eastereggs.get('bbq')" src="img/eggs/bbq_spit.gif" style="position: absolute;right: -59px;bottom: -20px;">
       </div>
+      </div>
     </div>
 
     <div ng-show="error" class="ui small red message" style="margin:0 0 10px 0"><i class="close icon" ng-click="error = null"></i>{{_(error)}}</div>
@@ -89,7 +99,7 @@
                 <img ng-if="eastereggs.get('konchu')" src="img/eggs/konchu.gif" style="  height: 160px;position: absolute;top: -64px;left: 450px;">
             </h1>
 
-            <div ng-click="toggle_palico()" style="position: absolute; top: 10px; right: 10px; cursor: pointer">
+            <div ng-click="toggle_palico()" class="desktop-only" style="position: absolute; top: 10px; right: 10px; cursor: pointer">
               <img src="img/palico.png">
             </div>
 
@@ -160,7 +170,7 @@
                   <span ng-if="mib_size(quest) > MIB_MAX" class="ui tiny orange label" title="{{_('CITRA_BIG_HINT')}}">{{mib_size(quest)}} B</span>
                 </td>
                 <td class="collapsing right aligned">
-                  <div class="ui small green compact icon button" ng-class="{disabled: !citra.ok}" ng-click="send_to_game(quest)" title="{{_('CITRA_SEND_ONE_HELP')}}">
+                  <div class="ui small green compact icon button desktop-only-inline" ng-class="{disabled: !citra.ok}" ng-click="send_to_game(quest)" title="{{_('CITRA_SEND_ONE_HELP')}}">
                     <i class="icon sign in"></i>
                     {{_('CITRA_SEND_ONE')}}
                   </div>
@@ -198,8 +208,9 @@
                 </td>
                 <td colspan="5" class="collapsing right aligned">
                   <div class="ui small button" ng-click="open_move_selected()" title="{{_('COLL_MOVE_SELECTED_HELP')}}"><i class="folder open icon"></i>{{_('COLL_MOVE_SELECTED')}}</div>
-                  <div ng-click="lib_backup_now()" class="ui small orange button" title="{{_('LIBRARY_BACKUP_HELP')}}"><i class="save icon"></i>{{_('LIBRARY_BACKUP')}}</div>
-                  <div ng-click="open_lib_restore()" class="ui small orange basic button" title="{{_('LIBRARY_RESTORE_HELP')}}"><i class="history icon"></i>{{_('LIBRARY_RESTORE')}}</div>
+                  <div ng-click="lib_backup_now()" class="ui small orange button desktop-only-inline" title="{{_('LIBRARY_BACKUP_HELP')}}"><i class="save icon"></i>{{_('LIBRARY_BACKUP')}}</div>
+                  <div ng-click="open_lib_restore()" class="ui small orange basic button desktop-only-inline" title="{{_('LIBRARY_RESTORE_HELP')}}"><i class="history icon"></i>{{_('LIBRARY_RESTORE')}}</div>
+                  <div ng-click="backup()" class="ui small blue basic button mobile-only-inline"><i class="share icon"></i>{{_('MOBILE_EXPORT_ALL')}}</div>
                   <div class="ui small teal button" ng-click="export_selected()">{{_EXPORT}}</div>
                   <div ng-click="importDialog()" class="ui small blue button">{{_('IMPORT')}}</div>
                   <a class="ui small green button" href="#/editor/" ng-click="set_insert_target()">{{_('NEW_QUEST')}}</a>
@@ -215,7 +226,7 @@
         <div class="side" ng-class="{'active': palico_tab}">
           <div class="ui segment">
             <h1>{{_('PALICO_LIBRARY')}}</h1>
-            <div ng-click="toggle_palico()" style="position: absolute; top: 10px; right: 10px; cursor: pointer">
+            <div ng-click="toggle_palico()" class="desktop-only" style="position: absolute; top: 10px; right: 10px; cursor: pointer">
               <img src="img/quest.png">
             </div>
 

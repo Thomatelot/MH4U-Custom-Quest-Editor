@@ -6,10 +6,11 @@ Settings > Maintenance (Clean Citra, complete cleaner).
     python tests/ui/test_basegame_ui.py [--chrome <path>]                                     (second console)
 
 Everything happens in the in-memory file system of shim.js: Citra's folder is /appdata/Citra, the game's
-romfs is found in Citra's dump folder, the editor is /editor/MH4U Quest Editor.exe (version 1.1.0, with a
-fake 1.0.0 kept in "Previous versions").
+romfs is found in Citra's dump folder, the editor is /editor/MH4U Quest Editor.exe (the version of
+source/package.json, with a fake 1.0.0 kept in "Previous versions").
 """
 import asyncio
+import json
 import os
 import sys
 
@@ -20,6 +21,8 @@ BASE = "http://localhost:8765/index.html"
 CHROME = sys.argv[sys.argv.index("--chrome") + 1] if "--chrome" in sys.argv else None
 EXE = "/editor/MH4U Quest Editor.exe"
 MODS = "/appdata/Citra/load/mods/0004000000126100"
+with open(os.path.join(HERE, "..", "..", "source", "package.json"), encoding="utf-8") as _f:
+    CUR = json.load(_f)["version"]            # the version the page runs (the fake exe has the same)
 
 SETUP = """
 (function () {
@@ -27,13 +30,13 @@ SETUP = """
     var x = new XMLHttpRequest(); x.open('GET', url, false); x.overrideMimeType('text/plain; charset=x-user-defined'); x.send();
     var s = x.responseText, u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0xff; return u;
   }
-  window.__FS['%(exe)s'] = get('/update-test/1.1.0/MH4U%%20Quest%%20Editor.exe');
+  window.__FS['%(exe)s'] = get('/update-test/%(cur)s/MH4U%%20Quest%%20Editor.exe');
   window.__FS['/editor/Previous versions/MH4U Quest Editor 1.0.0.exe'] = get('/update-test/1.0.0/MH4U%%20Quest%%20Editor.exe');
   window.__DIRS['/editor/Previous versions'] = true;
   window.__DIRS['/home/user/Desktop'] = true;
   window.process.execPath = '%(exe)s';
 })();
-""" % {"exe": EXE}
+""" % {"exe": EXE, "cur": CUR}
 
 
 async def main():
@@ -63,7 +66,8 @@ async def main():
         await page.wait_for_timeout(1500)
         txt = await page.locator("#basegame").inner_text()
         ok("base page: 500 quests found in Citra's dump folder", "500 quests" in txt, txt[:200])
-        ok("title id read from the folder name", "0004000000126100" in txt and "folder name" in txt)
+        ok("mod made for the game of the save (Europe)", "Mod made for: Europe (0004000000126100)" in txt and "from the save found in Citra" in txt, txt[:600])
+        ok("archives listed", "quest00.arc" in txt and "quest01.arc" in txt and "game files" in txt)
         ok("not installed", "not installed" in txt)
         rows = await page.locator("#basegame tbody tr").count()
         ok("list shows the first 120 rows", rows == 120, rows)
@@ -136,9 +140,9 @@ async def main():
         await page.locator("#previous .warning.message .orange.button").click()
         await page.wait_for_timeout(500)
         prev = await page.locator("#previous").inner_text()
-        sw = await page.evaluate("""() => [!!window.__FS['/editor/Previous versions/MH4U Quest Editor 1.1.0.exe'], !window.__FS['/editor/Previous versions/MH4U Quest Editor 1.0.0.exe'],
-          angular.element(document.body).injector().get('$updater')._appInfo(window.Buffer(window.__FS['%s'])).version]""" % EXE)
-        ok("switched to 1.0.0, 1.1.0 kept", "Restart the editor to use version 1.0.0" in prev and sw == [True, True, "1.0.0"], [prev[-200:], sw])
+        sw = await page.evaluate("""() => [!!window.__FS['/editor/Previous versions/MH4U Quest Editor %s.exe'], !window.__FS['/editor/Previous versions/MH4U Quest Editor 1.0.0.exe'],
+          angular.element(document.body).injector().get('$updater')._appInfo(window.Buffer(window.__FS['%s'])).version]""" % (CUR, EXE))
+        ok("switched to 1.0.0, the running version kept", "Restart the editor to use version 1.0.0" in prev and sw == [True, True, "1.0.0"], [prev[-200:], sw])
 
         # maintenance: change the game, then Clean Citra
         await ev("var c = inj.get('$citra'), st = c.reload(); window.__orig = {}; "

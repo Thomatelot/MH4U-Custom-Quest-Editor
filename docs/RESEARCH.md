@@ -170,6 +170,28 @@ Luma3DS does the same with `luma/titles/<title id>/romfs` when game patching is 
 changes in its lists is not known; the quest lists and unlock conditions do not seem to be in the
 `.mib`.
 
+**Mods' archives `quesx00.arc` / `quesx01.arc`:** a tester's mod ships its own version of the quest
+archives under these names (the same ARC format and entries; the name is the only difference, the mod
+making the game load them). The vanilla game's program only names `loc\data\quest00` and
+`loc\data\quest01`. The editor reads `quesx00` / `quesx01` after the game's archives: their version of a
+quest is the one shown, and an edit is written into every archive holding the quest, under its own name.
+An archive of another mod installed in Citra (`load/mods/<title id>/romfs/loc/data`) is read in place of
+the romfs one, since it is what the game loads.
+
+## Europe and North America
+
+The European (`0004000000126100`) and North American (`0004000000126300`) extractions were compared:
+
+* `romfs`: 11,445 and 11,429 files, **identical except the system keyboard** (`system/swkbd/archive_eu`,
+  `iwnn_eu` against `archive_us`, `iwnn_us`). `quest00.arc` and `quest01.arc` have the same SHA-1.
+* `exefs/code.bin` (decompressed, 16,261,120 bytes each) differs, but the tables the editor takes from it
+  are the same: the 193 DLC quest IDs, the ID restriction table (item and monsters of each ID), and the
+  141-row monster stat table, at the same offset (`0xE3A330`).
+* Extra data: `00001261` (Europe), `00001263` (North America), same files and the same encryption.
+
+So a base game mod made from either romfs works for both games, and the game data of `gamedata.js`
+(computed from the European game) holds for the North American one.
+
 ## Not possible without changing the game
 
 New monsters, maps or items, more than 3 × 40 event slots, or new quest IDs. The editor writes quests

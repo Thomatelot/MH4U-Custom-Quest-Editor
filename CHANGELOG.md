@@ -3,6 +3,48 @@
 The Citra edition continues dasding's *MH4U Custom Quest Editor* (last version 2.1.5, 2016). Its own
 version numbers start again at 1.0.0 with this first public release.
 
+## 1.2.0
+
+### North American version (USA)
+
+* The North American game (`0004000000126300`, extra data `00001263`) is supported like the European one.
+  Both extractions were compared: their quest archives (`quest00.arc`, `quest01.arc`) are byte for byte the
+  same, the whole `romfs` differs only by the system keyboard, and the tables the editor takes from the
+  game's program (DLC quest IDs and their monsters, monster stats) are identical. In-game quests already
+  used the US save when found; this was now checked with a US save layout (test).
+* **Base game quests for both games:** the mod is made for the games whose save is found in Citra
+  (Europe, USA or both), else for the game of the romfs; *Settings* can choose Europe, USA or **both**.
+  The same archives are installed in each game's mod folder. A game no longer chosen loses the mod.
+* The romfs can be chosen as an extraction folder holding `EUomfs` and `USomfs`.
+
+### Modded archives: quesx00.arc / quesx01.arc (tester feedback)
+
+* Some mods ship their own version of the quest archives as `quesx00.arc` / `quesx01.arc` (same format,
+  only the name changes). The *Base game quests* page now reads them with `quest00.arc` / `quest01.arc`,
+  from the romfs folder or from another mod installed in Citra. Their version of a quest is the one shown
+  and edited (purple *mod* label), and **Install in Citra** writes your edits into every archive that
+  holds the quest, each under its own name. The other mod's file is kept aside and comes back with
+  *Remove from Citra*; while the editor's file is installed, the kept copy is the one read.
+* Another mod's `quest00.arc` / `quest01.arc` installed in Citra is also read in place of the romfs one
+  (it is what the game loads), so your edits are added to it instead of replacing it. A broken one is
+  skipped (the romfs one is read, and the page says why).
+* The page lists the archives read and where they come from.
+
+### MH4U Quest Notebook (Android app)
+
+* A phone app to **create custom quests** away from the PC: the editor's own quest pages (library,
+  collections, all the editor's tabs, auto-fill, quest check, guide) without the parts that need Citra.
+  **Export for the PC** saves the library as a `.cmib` file (Google Drive, Downloads, USB...); on the PC,
+  **Import** adds its quests to the library, ready to be sent to Citra. `.mib` / `.cmib` files from the PC
+  can be imported on the phone too. Android 5.0 or newer, no permission, works offline.
+* `android/MH4U-Quest-Notebook.apk`, built with `tools/build_apk.py` (Debian / Ubuntu packages, no
+  Android Studio). Checked in a phone-sized browser and by tests (the phone's encrypted `.mib` and `.cmib`
+  files are byte for byte those of the PC); **not yet tried on a real phone**.
+
+### Fixes
+
+* A quest without a title showed *undefined* in the library (and the base game list).
+
 ## 1.1.1
 
 * **Check for updates** failed with *"certificate not trusted"*: the editor's runtime (Chromium and Node

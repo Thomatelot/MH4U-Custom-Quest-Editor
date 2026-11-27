@@ -9,13 +9,19 @@ stopped working when the 3DS online services closed, is replaced by **writing th
 game's event quest files**, with automatic backups. There is no ROM hack: the game is never changed.
 Optionally, the game's **own quests** (Village, Gathering Hall, Arena) can be edited too, as a **Citra
 mod** that is added next to the game and removed in one click.
-A Windows program, with an English or French interface.
+A Windows program, with an English or French interface, and a companion **Android app** to create
+quests on your phone.
 
 **To start:** green *Code* button > *Download ZIP*, unzip it, double-click **`MH4U Quest Editor.exe`**.
 Nothing to install or build. Updates come later from *Settings > Check for updates*.
 
-**1.1.1:** *Check for updates* works again (it failed with *"certificate not trusted"*). From 1.0.0
-or 1.1.0, replace the exe by hand once: see [Updating](#updating).
+**New in 1.2.0:** the **North American** game (USA) is supported like the European one (the mod of
+*Base game quests* can be made for Europe, USA or both); *Base game quests* also reads the **`quesx00.arc`
+/ `quesx01.arc`** archives of mods; and the **MH4U Quest Notebook**, an Android app to create custom
+quests on your phone and import them into the PC editor ([Phone notebook](#phone-notebook-android)).
+
+**From 1.0.0 or 1.1.0:** these versions cannot download updates (*"certificate not trusted"*): replace
+the exe by hand once, see [Updating](#updating).
 
 **New in 1.1.0:** the **Base game quests** page (the game's own quests edited as a Citra mod, and
 `.1BBFD18E` quest files extracted from the game), **Previous versions** (go back to the version you had
@@ -61,14 +67,16 @@ More in [SECURITY.md](SECURITY.md) and [THIRD_PARTY.md](THIRD_PARTY.md).
 5. [What the editor changes and what to back up](#what-the-editor-changes-and-what-to-back-up)
 6. [Quest IDs](#quest-ids)
 7. [Base game quests (Citra mod)](#base-game-quests-citra-mod)
-8. [Previous versions, Clean Citra and uninstall](#previous-versions-clean-citra-and-uninstall)
-9. [Real 3DS](#real-3ds)
-10. [What was tested, and what was not](#what-was-tested-and-what-was-not)
-11. [Advice](#advice)
-12. [Share your experience](#share-your-experience)
-13. [Troubleshooting](#troubleshooting)
-14. [Command line, tests and tools](#command-line-tests-and-tools)
-15. [Security, credits and licence](#security-credits-and-licence)
+8. [Phone notebook (Android)](#phone-notebook-android)
+9. [Previous versions, Clean Citra and uninstall](#previous-versions-clean-citra-and-uninstall)
+10. [Real 3DS](#real-3ds)
+11. [What was tested, and what was not](#what-was-tested-and-what-was-not)
+12. [Advice](#advice)
+13. [Share your experience](#share-your-experience)
+14. [Troubleshooting](#troubleshooting)
+15. [Command line, tests and tools](#command-line-tests-and-tools)
+16. [Security, credits and licence](#security-credits-and-licence)
+17. [Status and known issues](docs/STATUS.md)
 
 ## What it does
 
@@ -121,9 +129,14 @@ write is preceded by a backup of the six files.
   button; 30 kept), restored in one click or from a `.cmib` file.
 * **Ctrl+F** in every page (guide, editor tabs...), and the interface text can be selected and copied.
 * **Base game quests:** the Village, Gathering Hall and Arena quests of the game, edited like any quest
-  and installed in Citra as a mod (`load\mods\<title id>`); your extracted game files are only read.
-  Quest files extracted with an ARC tool (`m10101.1BBFD18E`) can be imported, exported, or edited where
-  they are.
+  and installed in Citra as a mod (`load\mods\<title id>`, for the European and / or North American
+  game); your extracted game files are only read. The `quesx00.arc` / `quesx01.arc` archives of mods are
+  read too. Quest files extracted with an ARC tool (`m10101.1BBFD18E`) can be imported, exported, or
+  edited where they are.
+* **Phone notebook:** the *MH4U Quest Notebook* Android app creates custom quests on your phone with the
+  editor's own pages; *Import* brings them into the PC library.
+* **Game versions:** European (`00001261`) and North American (`00001263`); the save found is used, or
+  the one chosen in *Settings*.
 * **Updates from GitHub** in one click (*Settings > Check for updates*), with the list of changes, and
   **previous versions** kept to go back.
 * **Clean Citra** (the game's files as the editor found them) and a **complete cleaner** that saves all
@@ -164,10 +177,11 @@ write is preceded by a backup of the six files.
 
 | | |
 |---|---|
-| **Game** | Your own legal copy of *Monster Hunter 4 Ultimate*. The **European** version was used for everything (extra data `00001261`). The North American version (`00001263`) is recognised but untested; the Japanese *MH4G* was not studied. |
+| **Game** | Your own legal copy of *Monster Hunter 4 Ultimate*, **European** (extra data `00001261`) or **North American** (`00001263`). The European version was used for the tests in the game; the North American one has the same game data (compared file by file) and was checked with the tests. The Japanese *MH4G* was not studied. |
 | **To play** | **Citra** (or a fork: Lime3DS, Azahar...), **or** a real 3DS with custom firmware and a save manager such as **Checkpoint** / JKSM (untested). Start the game **once** so that its quest files exist. |
 | **Computer** | **Windows** (tested). Nothing to install: the program comes with its runtime (NW.js). |
 | **Optional** | The game's **`romfs`** folder, extracted from your own copy (Citra: right-click the game > *Dump RomFS*), for the *Base game quests* page. |
+| **Optional** | An **Android** phone (5.0 or newer) for the *MH4U Quest Notebook* app. |
 | **Optional** | **Node.js**, to run the tests; **Python 3**, to rebuild the exe from the sources. |
 
 No internet connection is needed. The editor only goes online when you press *Settings > Check for
@@ -305,9 +319,21 @@ modified copies of these archives and gives them to Citra as a **mod** (Citra lo
 4. **Remove from Citra** deletes exactly the files the editor installed; your edits stay in the editor.
    **Restore the original** (orange button) puts back the game's version of one quest.
 
-The **title ID** (the name of the mod folder) is read from `exheader.bin` next to `romfs`, from the name
-of Citra's dump folder or from the save found: `0004000000126100` (Europe) or `0004000000126300`
-(North America). It can be chosen in *Settings*.
+**Europe and USA.** The mod folder is named after the game's **title ID**: `0004000000126100` (Europe) or
+`0004000000126300` (North America). The quest archives of both games are identical, so the same mod
+works for both: it is made for the games whose save is found in Citra (one or both), else for the game of
+the romfs (read from `exheader.bin` next to `romfs` or from the name of Citra's dump folder). *Settings*
+can choose Europe, USA or **both**. The romfs may be any of the two (an extraction folder holding
+`EU\romfs` and `US\romfs` can be chosen as it is).
+
+**Mods' archives (`quesx00.arc`, `quesx01.arc`).** Some mods ship their own version of the quest archives
+under these names (same format; the mod makes the game load them). The page reads them with the game's
+own, from the romfs folder or from another mod installed in Citra (`load\mods\<title id>\romfs\loc\data`),
+and lists every archive read. A quest found in them is shown and edited **as the mod has it** (purple
+*mod* label), and *Install in Citra* writes your edits into every archive that holds the quest, each
+under its own name. Another mod's file is kept aside and comes back with *Remove from Citra*. Likewise,
+another mod's own `quest00.arc` / `quest01.arc` installed in Citra is the one read (it is what the game
+loads), so your changes are added to that mod instead of replacing it.
 
 **Quest files `.1BBFD18E`.** ARC tools extract the quests of these archives as `m10101.1BBFD18E` files
 (plain `.mib`). The page can **import** one into a quest (it takes that quest's ID), **export** a quest
@@ -318,6 +344,27 @@ into the library, such a file becomes a custom quest with an automatic ID.
 **Multiplayer:** every player must have the same mod files; a player without them plays the game's own
 version of the quest. **Real 3DS** (Luma3DS with game patching enabled; untested): copy the content of
 `Base_Game_Mod\romfs` to `luma\titles\<title id>\romfs` on the SD card.
+
+## Phone notebook (Android)
+
+**MH4U Quest Notebook** is an Android app (5.0 or newer) to **create custom quests on your phone**: it is
+the editor's own quest pages (library and collections, every tab of the editor, auto-fill, quest check,
+guide), without what needs Citra or the PC (sending to the game, *In-game quests*, *Base game quests*,
+palicos, updates). It works offline, needs **no permission**, and keeps the quests on the phone.
+
+1. Copy [`android/MH4U-Quest-Notebook.apk`](android/MH4U-Quest-Notebook.apk) to the phone and open it
+   (Android asks once to allow installing apps from Files, Drive or your browser).
+2. Create quests (*New Quest*), or import `.mib` / `.cmib` files (for example a library or a collection
+   exported by the PC editor).
+3. **Export for the PC (.cmib)** saves all the quests in one file: choose where (Google Drive, Downloads
+   for a USB cable...). Each quest can also be exported alone as a `.mib`.
+4. On the PC: library > **Import**, pick the file. Its quests are **added** to the library (nothing is
+   replaced), with their collections, ready to be sent to the game.
+
+Leave the quest IDs at **0 (Auto)** on the phone: the PC editor chooses a free ID of your game when you
+send the quest. How the app is built (no Android Studio needed): [android/README.md](android/README.md).
+
+<p align="center"><img src="docs/images/notebook.png" width="620" alt="MH4U Quest Notebook on a phone: library and editor"></p>
 
 ## Previous versions, Clean Citra and uninstall
 
@@ -368,10 +415,13 @@ rests on a test in the game and what rests on reading the game's files.
 | *Check for updates* (version, changes, download, exe swapped, restart) | 🔎 Checked in a browser against a fake copy of the repository; download through `curl` checked against a local server; the first real update is from 1.1.1 to the next version |
 | Base game quests: the 500 quests of the European game read and written back unchanged; `quest00.arc` / `quest01.arc` rebuilt **byte for byte** when nothing is edited; an edited quest read back from the rebuilt archive | ✅ Tests |
 | Base game quests: the mod loaded by Citra and an edited quest played | ❔ **Not tried in the game yet** (Citra's mod folder is a standard feature; please report) |
+| North American game (USA): same quest archives, same `romfs` apart from the system keyboard, same tables in the game's program as the European one | ✅ Compared file by file; 🔎 the editor with a US save and a US romfs checked by the tests and in a browser; not played by the author |
+| `quesx00.arc` / `quesx01.arc` of mods, another mod's archives in Citra | 🔎 Tests with archives made from the game's (read, edited, installed under their own name, kept aside and put back); **not tried with a real mod**: please report |
+| Phone notebook (Android app) | 🔎 The pages tested in a phone-sized browser loaded as the app loads them; the phone's `.mib` / `.cmib` files checked byte for byte against the PC editor's; the APK checked (signatures v1-v3, contents). **Not yet tried on a real phone**: please report |
 | Install / remove of the mod, another mod's file kept aside, `.1BBFD18E` import / export / editing in place | 🔎 Tests and a browser with copies of the game files |
 | *Previous versions*, *Clean Citra*, complete cleaner | 🔎 Tests on copies of real files and in a browser; the deletion of the editor's storage folder after it closes runs only on Windows (not tested on a real install) |
 | Online play with other players | ❔ The game is not modified, so it should keep working when every player has the same quest (and the same mod files for base game quests); not tried |
-| **Real 3DS**, North American and Japanese versions, Lime3DS / Azahar | ❔ Not tested by the author: please report |
+| **Real 3DS**, the Japanese version (*MH4G*), Lime3DS / Azahar | ❔ Not tested by the author: please report |
 
 Not possible without modifying the game (ROM hacking): new monsters, maps or items, or more than
 3 × 40 event slots. Relic weapons and armor can be given as rewards, but what they turn into comes from
@@ -420,7 +470,9 @@ it better.** Please:
 | The emulator-running warning stays | Close Citra / Lime3DS / Azahar completely (also from the system tray), then refresh. |
 | A base game quest did not change | Press *Install in Citra* (the page says when Citra is not up to date), then restart the game. Check the title ID (*Settings*) against the title ID of your game in Citra (right-click > *Properties*). |
 | The game crashes after a base game edit | *Base game quests > Remove from Citra* (or *Restore the original* for that quest, then *Install in Citra*). |
-| *Base game quests* finds no game files | Dump the romfs from Citra (right-click the game > *Dump RomFS*), or choose the folder in *Settings > Game files (romfs)*; it must hold `loc\data\quest00.arc` and `quest01.arc`. |
+| *Base game quests* finds no game files | Dump the romfs from Citra (right-click the game > *Dump RomFS*), or choose the folder in *Settings > Game files (romfs)*; it must hold `loc\data\quest00.arc` and `quest01.arc` (or a mod's `quesx00.arc` / `quesx01.arc`). An extraction folder holding `EU\romfs` / `US\romfs` can be chosen as it is. |
+| A mod's quests (`quesx`) are not shown | The page lists the archives it read. Put `quesx00.arc` / `quesx01.arc` in the romfs folder's `loc\data`, or install that mod in Citra first (`load\mods\<title id>\romfs\loc\data`), then refresh. |
+| The phone app's file is not accepted on the PC | Use *Import* (library), not *Restore library*: *Import* adds the quests, *Restore* replaces the whole library. |
 | A new version does not suit me | *Settings > Previous versions > Go back to...*, then restart. |
 | I want everything back as it was | *Settings > Maintenance > Clean Citra* (oldest backup and mod files removed), or copy back your own copy of the `user` folder. To remove the editor itself: *Complete cleaner*. |
 
@@ -451,15 +503,20 @@ read, exported and read again), `test_autoid.js` (automatic IDs against the real
 `test_check.js` (quest check), `test_library_collections.js` (collections and library backups),
 `test_updater.js` (versions, release notes, check of a downloaded exe, previous versions),
 `test_arc.js` (ARC archives read and rebuilt byte for byte), `test_basegame.js` (base game quests: edits,
-mod build, install / remove, `.1BBFD18E` files), `test_maintenance.js` (*Clean Citra*, complete cleaner).
-Each part runs only with the files it needs.
+mod build, install / remove, Europe / USA / both, `quesx` archives, `.1BBFD18E` files),
+`test_maintenance.js` (*Clean Citra*, complete cleaner), `test_notebook_shim.js` (the phone app's
+encryption, SHA-1 and zlib against node's). Each part runs only with the files it needs.
 
 **Interface tests and screenshots** (Python 3 with Playwright, Chrome): `tests/ui/serve.py` serves the
 application to a browser with an in-memory copy of the game files (`tests/ui/shim.js` stands in for
 NW.js), and `tests/ui/screenshots.py` walks through the main features and takes the pictures of
 `docs/images/`; `tests/ui/test_update_ui.py` runs *Check for updates* against a fake repository and
-`tests/ui/test_basegame_ui.py` the *Base game quests* page, *Previous versions* and *Maintenance*. See
-the top of each file.
+`tests/ui/test_basegame_ui.py` the *Base game quests* page, *Previous versions* and *Maintenance*,
+`tests/ui/test_us_ui.py` the North American game (save and romfs), and `tests/ui/test_mobile_ui.py` the
+phone app's pages at a phone's size. See the top of each file.
+
+**Android app:** `python3 tools/build_apk.py --keystore <your key>` builds
+`android/MH4U-Quest-Notebook.apk` from `source/` and `android/` (see [android/README.md](android/README.md)).
 
 **Game data:** `source/app/data/gamedata.js` holds the facts the editor needs (difficulty table, base
 HP, DLC IDs and their monsters, official quest titles, statistics of the official quests). It was
@@ -473,8 +530,10 @@ versions), `arc_core.js` (ARC archives), `basegame.js` (base game quests and the
 auto-fill, quest check, IDs), `findbar.js` (Ctrl+F); `app/views/library/`, `editor/` (with
 `editor_extras.js`), `game/` (*In-game quests*), `basegame/` (*Base game quests*), `guide/`,
 `palico_editor/`, `settings/`;
-`app/locales/citra_texts.js` (texts of this edition, English and French). Technical notes on the files
-and what was found in the game: [docs/RESEARCH.md](docs/RESEARCH.md).
+`app/locales/citra_texts.js` (texts of this edition, English and French); `android/` (the phone app:
+`web/shim.js` and `web/bridge.js` stand in for NW.js, `src/` is its small Android part). Technical notes on
+the files and what was found in the game: [docs/RESEARCH.md](docs/RESEARCH.md). Status, known issues and
+what is left to test: [docs/STATUS.md](docs/STATUS.md).
 
 ## Security, credits and licence
 

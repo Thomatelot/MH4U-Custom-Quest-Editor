@@ -380,7 +380,8 @@
         $("#exportselectedmodal").modal("hide");
       }
     });
-    s.backup = function() { s.backup_scope = null; $("#backupDialog").attr("nwsaveas", "cq_backup.cmib"); $("#backupDialog").trigger("click"); };
+    // (in the phone notebook, this is "Export for the PC": the file is named for that)
+    s.backup = function() { s.backup_scope = null; $("#backupDialog").attr("nwsaveas", window.MH4U_MOBILE ? "MH4U_phone_quests.cmib" : "cq_backup.cmib"); $("#backupDialog").trigger("click"); };
     s.saveDialog = function() { $("#saveas").trigger("click"); };
     s.savePalicoDialog = function() { $("#savePalico").trigger("click"); };
     s.saveSelectedDialog = function() { $("#saveSelectedDialog").trigger("click"); };

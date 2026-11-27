@@ -448,8 +448,9 @@ The game's own quests are not in the save but in the game, in two archives of it
 | loc\data\quest00.arc | 207 quests: the Village (Caravan) quests, IDs 1 to 2628, and 11 others. |
 | loc\data\quest01.arc | 301 quests: the Gathering Hall (IDs 10101 to 11038), the Arena (20001 to 22006) and special entries (45000 and up). |
 | In both | 8 quests (10709, 10722, 10725, 11014, 11023, 11030, 11036, 45100) are stored in the two archives: the editor changes both copies. |
-| Files | Each quest is a plain .mib file named `loc\quest\m10101`, of type `0x1BBFD18E` (hence the name `m10101.1BBFD18E` given by ARC tools). Archives: MT Framework ARC, version 0x13, zlib. |
-| Title ID | 0004000000126100 (Europe), 0004000000126300 (North America). |
+| Files | Each quest is a plain.mib file named `loc\quest\m10101`, of type `0x1BBFD18E` (hence the name `m10101.1BBFD18E` given by ARC tools). Archives: MT Framework ARC, version 0x13, zlib. |
+| Title ID | 0004000000126100 (Europe), 0004000000126300 (North America). The two games have the same quest archives (byte for byte): the same mod works for both, and the page installs it for the games whose save is in Citra (or as chosen in Settings: Europe, USA or both). |
+| quesx00.arc, quesx01.arc | The names some mods give to their own version of quest00.arc / quest01.arc (same format). The page reads them too, from the romfs folder or from another mod installed in Citra; their version of a quest is the one shown and edited (purple *mod* label), and your edits go into them under their own name. |
 
 ### What to change
 

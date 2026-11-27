@@ -35,6 +35,12 @@ Base_Game_Mod/
 
 # ---- Builds and update leftovers (the program itself, MH4U Quest Editor.exe, IS committed) ----
 /dist/
+/build/
+# the Android app's signing key: keep it outside the repository (android/MH4U-Quest-Notebook.apk IS committed)
+*.jks
+*.p12
+*.keystore
+keystore.properties
 *.zip
 *.exe.old
 *.exe.new

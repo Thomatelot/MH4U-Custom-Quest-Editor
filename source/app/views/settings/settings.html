@@ -221,9 +221,11 @@
       <div class="field">
         <label>{{_('SETTINGS_TITLE_ID')}}</label>
         <select class="ui compact dropdown" ng-model="base_tid" ng-change="set_tid(base_tid)" style="max-width: 420px">
-          <option value="">{{_('SETTINGS_AUTO')}} ({{tid.id}} &mdash; {{tid.region}})</option>
+          <option value="">{{_('SETTINGS_AUTO')}} ({{auto_targets}})</option>
           <option ng-repeat="(id, region) in tids" value="{{id}}">{{id}} &mdash; {{region}}</option>
+          <option value="both">{{_('SETTINGS_TID_BOTH')}}</option>
         </select>
+        <p class="citra-note">{{_('SETTINGS_TID_AUTO_HELP')}}</p>
       </div>
       <div class="field">
         <label>{{_('SETTINGS_BACKUP_DIR')}}</label>

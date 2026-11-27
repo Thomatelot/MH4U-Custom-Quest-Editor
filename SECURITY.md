@@ -36,9 +36,15 @@ changed; a quest copied unchanged from the game is Capcom's data, so do not post
   card folder. On Windows it runs `tasklist` to see whether an emulator is running.
 * *Base game quests* (optional) reads the `romfs` you extracted (never written), keeps your edits in
   `Base_Game_Mod` next to the `Backups` folder, and writes only into Citra's
-  `load/mods/<title id>/romfs/loc/data` (`quest00.arc`, `quest01.arc`) plus a list of the files it put
-  there, `mh4u_quest_editor_mod.json`; *Remove from Citra* deletes exactly these files. *Edit a
-  .1BBFD18E / .mib file* writes the file you opened (its first version kept as `.orig`).
+  `load/mods/<title id>/romfs/loc/data` of the European and / or North American game (`quest00.arc`,
+  `quest01.arc`, and a mod's `quesx00.arc`, `quesx01.arc`) plus a list of the files it put there,
+  `mh4u_quest_editor_mod.json`; *Remove from Citra* deletes exactly these files. Another mod's file found
+  in their place is copied to `Base_Game_Mod/replaced` and put back. It reads (never writes) the archives
+  of other mods installed there. *Edit a .1BBFD18E / .mib file* writes the file you opened (its first
+  version kept as `.orig`).
+* The **Android app** (*MH4U Quest Notebook*) asks for **no permission** and has no network access: it
+  keeps its quests in its own storage, and reads or writes a file only where you choose it in Android's
+  file picker. Its signature (the key of the app's author) lets Android install its updates over it.
 * *Settings > Maintenance > Complete cleaner* writes the folder you choose, moves the `Backups`,
   `Library_Backups` and `Base_Game_Mod` folders into it, clears the editor's storage, and, when you close
   the editor, deletes its own profile folder (only a folder named `mh4u-quest-editor`) with a small

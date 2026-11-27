@@ -104,6 +104,77 @@ try {
   rmrf(path.join(target, 'quest01.arc'));
   ok(!bg.installedAnywhere(), 'nothing installed any more');
 
+  // --- the two games (Europe / USA): the same archives, the mod installed for each game chosen
+  var modsOf = function (tid) { return path.join(citra, 'load', 'mods', tid, 'romfs', 'loc', 'data'); };
+  bg.reload();
+  var jx = $mib.parse(bg.original(10104)); jx.fee = 777; bg.saveEdit(10104, $mib['export'](jx));
+  ok(bg.targets(romfs).map(function (t) { return t.id; }).join() === '0004000000126100', 'one game by default (exheader)');
+  citraState = { ok: true, detection: { games: [{ extdataId: '00001263' }] } };
+  ok(bg.targets(romfs).map(function (t) { return t.id + ':' + t.source; }).join() === '0004000000126300:save', 'the game whose save is in Citra (USA)');
+  citraState = { ok: true, detection: { games: [{ extdataId: '00001261' }, { extdataId: '00001263' }] } };
+  ok(bg.targets(romfs).length === 2, 'both games when both saves are found');
+  r = bg.install();
+  ok(r.targets.length === 2 && fs.existsSync(path.join(modsOf('0004000000126100'), 'quest01.arc')) && fs.existsSync(path.join(modsOf('0004000000126300'), 'quest01.arc')), 'installed for Europe and USA');
+  ok(fs.readFileSync(path.join(modsOf('0004000000126100'), 'quest01.arc')).equals(fs.readFileSync(path.join(modsOf('0004000000126300'), 'quest01.arc'))), 'the same archive for both');
+  var is2 = bg.installState();
+  ok(is2.installed && is2.upToDate && is2.targets.length === 2, 'state of both games');
+  citraState = { ok: false };
+  store.base_title_id = '0004000000126300';
+  r = bg.install();
+  ok(r.targets.length === 1 && !fs.existsSync(path.join(citra, 'load', 'mods', '0004000000126100', 'mh4u_quest_editor_mod.json')) && fs.existsSync(path.join(modsOf('0004000000126300'), 'quest01.arc')), 'a game not chosen any more loses the mod');
+  store.base_title_id = 'both';
+  ok(bg.targets(romfs).length === 2 && bg.install().targets.length === 2, 'both games chosen in Settings');
+  bg.uninstall(); bg.revert(10104); delete store.base_title_id;
+  ok(!bg.installedAnywhere(), 'removed from both games');
+
+  // --- a mod's own archives (quesx00 / quesx01: same format, other name)
+  var q01 = arc.parse(fs.readFileSync(path.join(romfs, 'loc', 'data', 'quest01.arc')));
+  var jm = $mib.parse(bg.original(10105)); jm.text[0][0] = 'Modded quest'; jm.fee = 4321;
+  var reps = {}; reps['loc\\quest\\m10105'] = Buffer.from($mib['export'](jm), 'binary');
+  fs.writeFileSync(path.join(romfs, 'loc', 'data', 'quesx01.arc'), arc.build(q01, reps));
+  st = bg.reload();
+  var qx = bg.quest(10105);
+  ok(st.list.length === 500 && qx.arcs.join() === 'quest01,quesx01' && qx.modded && qx.mod, 'quesx01.arc read with quest01.arc');
+  ok($mib.parse(bg.original(10105)).text[0][0] === 'Modded quest' && !bg.quest(10106).modded && bg.quest(10106).mod, "the mod's version is the original");
+  ok(st.sources.quesx01.origin === 'romfs', 'source shown');
+  var jm2 = $mib.parse(bg.original(10105)); jm2.time = 44;
+  bg.saveEdit(10105, $mib['export'](jm2));
+  b = bg.build();
+  ok(b.files.map(function (x) { return x.arc; }).join() === 'quest01,quesx01', 'the edit goes into quest01 and quesx01');
+  var bx = arc.parse(fs.readFileSync(path.join(prog, 'Base_Game_Mod', 'romfs', 'loc', 'data', 'quesx01.arc')));
+  var ex = bx.entries.filter(function (x) { return x.name === 'loc\\quest\\m10105'; })[0];
+  ok($mib.parse(arc.data(ex).toString('binary')).time === 44 && $mib.parse(arc.data(ex).toString('binary')).text[0][0] === 'Modded quest', 'quesx01 rebuilt with the edit');
+  r = bg.install();
+  ok(fs.existsSync(path.join(modsOf('0004000000126100'), 'quesx01.arc')), 'installed under its own name');
+  bg.uninstall(); bg.revert(10105);
+  fs.unlinkSync(path.join(romfs, 'loc', 'data', 'quesx01.arc'));
+
+  // --- quesx01.arc of another mod installed in Citra (not in the romfs)
+  mkdirp(modsOf('0004000000126100'));
+  fs.writeFileSync(path.join(modsOf('0004000000126100'), 'quesx01.arc'), arc.build(q01, reps));
+  st = bg.reload();
+  ok(st.sources.quesx01 && st.sources.quesx01.origin === 'mod' && bg.quest(10105).modded, "the other mod's quesx01.arc is read");
+  var jm3 = $mib.parse(bg.original(10105)); jm3.time = 45; bg.saveEdit(10105, $mib['export'](jm3));
+  r = bg.install();
+  ok(r.aside.length === 1 && /quesx01/.test(r.aside[0]), "the other mod's file kept aside");
+  st = bg.reload();
+  ok(st.sources.quesx01.origin === 'mod' && /replaced/.test(st.sources.quesx01.path) && $mib.parse(bg.original(10105)).text[0][0] === 'Modded quest', 'its copy is read while the editor\'s file is installed');
+  ok(bg.installState().upToDate, 'still up to date after reading again');
+  bg.uninstall();
+  var back = arc.parse(fs.readFileSync(path.join(modsOf('0004000000126100'), 'quesx01.arc')));
+  ok($mib.parse(arc.data(back.entries.filter(function (x) { return x.name === 'loc\\quest\\m10105'; })[0]).toString('binary')).fee === 4321, "the other mod's file is back");
+  // a broken archive of another mod: the romfs one is read
+  fs.writeFileSync(path.join(modsOf('0004000000126100'), 'quest01.arc'), 'not an archive');
+  st = bg.reload();
+  ok(st.sources.quest01.origin === 'romfs' && st.errors.length === 1 && st.list.length === 500, 'broken archive of another mod: romfs used');
+  bg.revert(10105);
+  rmrf(path.join(citra, 'load'));
+
+  // an extraction folder holding EU/ and US/
+  var both = path.join(tmp, 'Extraction2');
+  ['EU', 'US'].forEach(function (r2) { mkdirp(path.join(both, r2, 'romfs', 'loc', 'data')); fs.copyFileSync(path.join(romfs, 'loc', 'data', 'quest00.arc'), path.join(both, r2, 'romfs', 'loc', 'data', 'quest00.arc')); });
+  ok(bg.findRomfs(both) === path.join(both, 'EU', 'romfs') && bg.findRomfs(path.join(both, 'US')) === path.join(both, 'US', 'romfs'), 'EU / US extraction folders');
+
   // a mod folder is refused as source
   store.romfs_dir = path.join(citra, 'load', 'mods', '0004000000126100');
   mkdirp(path.join(store.romfs_dir, 'romfs', 'loc', 'data'));

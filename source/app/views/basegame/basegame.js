@@ -45,6 +45,8 @@
       try { $basegame.editedIds().forEach(function(id) { s.edited[id] = true; }); } catch (e) {}
       s.n_edited = Object.keys(s.edited).length;
       s.title = st.info.ok ? $basegame.titleId(st.info.romfs) : null;
+      s.targets = st.info.ok ? $basegame.targets(st.info.romfs) : [];
+      s.arcs = arcList(st);
       try { s.inst = st.info.ok ? $basegame.installState() : null; } catch (e) { s.inst = { error: e.message }; }
       s.work_dir = $basegame.workDir();
     };
@@ -156,7 +158,7 @@
           try { r = $basegame.install(); } catch (e) { flash("red", s._("BASE_INSTALL_FAILED") + " " + e.message); return; }
           s.refresh(false);
           if (!r.installed) { flash("green", s._("BASE_NOTHING_TO_INSTALL")); return; }
-          s.result = { files: r.files, dir: r.dir, aside: r.aside, running: running };
+          s.result = { files: r.files, dir: r.dir, targets: r.targets, aside: r.aside, running: running };
         });
       });
     };
@@ -171,6 +173,16 @@
     s.open_folder = function(p) { $citra.openFolder(p); };
     s.open_mod_folder = function() { s.open_folder(s.inst && s.inst.dir); };
     s.title_source = function() { return s.title ? s._("BASE_TID_" + s.title.source.toUpperCase()) : ""; };
+    s.target_source = function() { return s.targets && s.targets.length ? s._("BASE_TID_" + s.targets[0].source.toUpperCase()) : ""; };
+    // the archives read, with where they come from (computed by refresh)
+    function arcList(st) {
+      var src = (st && st.sources) || {};
+      return $basegame.ARCS.filter(function(a) { return src[a]; }).map(function(a) {
+        return { name: a, origin: src[a].origin, path: src[a].path, mod: src[a].origin === "mod" || /^quesx/.test(a) };
+      });
+    }
+    s.arc_list = function() { return s.arcs || []; };
+    s.has_mod_arcs = function() { return (s.arcs || []).some(function(a) { return a.mod; }); };
 
     s.$on("$destroy", function() {
       ["#romfsDirDialog", "#baseExportDialog", "#baseImportDialog", "#openMibDialog"].forEach(function(id) { $(id).remove(); });

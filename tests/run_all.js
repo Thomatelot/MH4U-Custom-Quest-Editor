@@ -16,7 +16,8 @@ var tests = [
   ['test_core.js', true],
   ['test_mib_roundtrip.js', true],
   ['test_autoid.js', true],
-  ['test_maintenance.js', true, 'romfs-optional']
+  ['test_maintenance.js', true, 'romfs-optional'],
+  ['test_notebook_shim.js', false]
 ];
 var failed = 0;
 tests.forEach(function (t) {

@@ -21,7 +21,15 @@
       <i class="green check circle icon"></i><b>{{_('BASE_GAME_FILES')}}</b> {{st.list.length}} {{_('BASE_QUESTS')}}
       <a href="" class="citra-sub" ng-click="choose_romfs()" style="font-size: 0.85em">({{_('BASE_CHANGE')}})</a>
       <div class="citra-path">{{st.info.romfs}}</div>
-      <div><b>{{_('BASE_TITLE_ID')}}</b> {{title.id}} &mdash; {{title.region}} <span class="citra-path">({{title_source()}})</span></div>
+      <div id="base-archives"><b>{{_('BASE_ARCHIVES')}}</b>
+        <span ng-repeat="a in arc_list()" class="ui tiny compact basic label" ng-class="{purple: a.mod}" title="{{a.path}}">{{a.name}}.arc &mdash; {{a.origin === 'mod' ? _('BASE_FROM_MOD') : _('BASE_FROM_ROMFS')}}</span>
+      </div>
+      <p ng-if="has_mod_arcs()" class="citra-note"><i class="info circle icon"></i>{{_('BASE_ARCS_HELP')}}</p>
+      <div id="base-targets"><b>{{_('BASE_FOR_GAMES')}}</b>
+        <span ng-repeat="t in targets"><span ng-if="!$first">, </span>{{_('BASE_GAME_' + (t.region === 'USA' ? 'US' : 'EU'))}} ({{t.id}})</span>
+        <span class="citra-path">({{target_source()}})</span>
+        <a href="#/settings" class="citra-sub" style="font-size: 0.85em">({{_('BASE_CHANGE')}})</a>
+      </div>
       <div ng-repeat="e in st.errors" class="ui tiny red label">{{e}}</div>
     </div>
 
@@ -35,7 +43,7 @@
         <span ng-if="inst.installed && !inst.upToDate && !inst.changed.length" class="ui small orange label"><i class="warning sign icon"></i>{{_('BASE_NOT_UP_TO_DATE')}}</span>
         <span ng-if="inst.installed && inst.changed.length" class="ui small red label" title="{{inst.changed.join(', ')}}"><i class="warning sign icon"></i>{{_('BASE_CHANGED_OUTSIDE')}}</span>
         <span ng-if="!inst.installed && n_edited" class="ui small orange label">{{n_edited}} {{_('BASE_EDITS_WAITING')}}</span>
-        <div class="citra-path">{{inst.dir}}</div>
+        <div ng-repeat="t in inst.targets" class="citra-path">{{t.dir}}<span ng-if="inst.targets.length > 1 && t.installed && !t.upToDate"> &mdash; {{_('BASE_NOT_UP_TO_DATE')}}</span></div>
       </div>
       <div class="citra-buttons" style="margin-top: 8px">
         <div class="ui small green labeled icon button" ng-class="{disabled: !inst.citra || (!n_edited && !inst.installed)}" ng-click="install()"><i class="sign in icon"></i>{{_('BASE_INSTALL')}}</div>
@@ -46,7 +54,8 @@
       </div>
       <p class="citra-note"><i class="info circle icon"></i>{{_('BASE_HOW')}}</p>
       <p class="citra-note"><i class="users icon"></i>{{_('BASE_MULTI')}}</p>
-      <p class="citra-note"><i class="mobile icon"></i>{{_('BASE_3DS')}} <code>luma\titles\{{title.id}}\romfs</code></p>
+      <p class="citra-note"><i class="mobile icon"></i>{{_('BASE_3DS')}} <code ng-repeat="t in targets">luma\titles\{{t.id}}\romfs{{$last ? '' : ' / '}}</code></p>
+      <p ng-if="targets.length > 1" class="citra-note"><i class="globe icon"></i>{{_('BASE_BOTH_SAME')}}</p>
     </div>
     <div class="citra-buttons" style="margin-top: 6px">
       <div class="ui small basic button" ng-click="open_file()" title="{{_('BASE_OPEN_FILE_HELP')}}"><i class="file outline icon"></i>{{_('BASE_OPEN_FILE')}}</div>
@@ -71,6 +80,7 @@
       <i class="close icon" ng-click="$parent.result = null"></i>
       <div class="header">{{_('BASE_INSTALLED')}}</div>
       <div ng-repeat="f in result.files"><code>{{f.rel}}</code> &mdash; {{f.edits}} {{_('BASE_EDITED_QUESTS')}}</div>
+      <div ng-repeat="t in result.targets" class="citra-path">{{_('BASE_GAME_' + (t.region === 'USA' ? 'US' : 'EU'))}}: {{t.dir}}</div>
       <div ng-if="result.aside.length">{{_('BASE_ASIDE')}} {{result.aside.join(', ')}}</div>
       <p ng-if="result.running.length"><b>{{_('BASE_RESTART_GAME')}}</b></p>
       <p ng-if="!result.running.length">{{_('BASE_START_GAME')}}</p>
@@ -100,7 +110,8 @@
         <tr ng-repeat="q in rows() | limitTo: f.limit track by q.id">
           <td class="collapsing">{{q.id}}
             <div ng-if="edited[q.id]" class="ui tiny compact orange label">{{_('BASE_EDITED')}}</div>
-            <div ng-if="q.arcs.length > 1" class="ui tiny compact basic label" title="{{_('BASE_TWO_ARCS')}}">x2</div>
+            <div ng-if="q.mod" class="ui tiny compact purple label" title="{{_('BASE_MODDED_HELP')}} ({{q.arcs.join(', ')}})">{{_('BASE_MODDED')}}</div>
+            <div ng-if="q.arcs.length > 1" class="ui tiny compact basic label" title="{{_('BASE_TWO_ARCS')}}: {{q.arcs.join(', ')}}">x{{q.arcs.length}}</div>
           </td>
           <td class="collapsing">{{stars(q)}}</td>
           <td><h4 style="margin:0">{{(title_of(q) | strip_c) || '-'}}</h4>

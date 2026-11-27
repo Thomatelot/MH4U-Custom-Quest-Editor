@@ -33,6 +33,15 @@
     $rootScope.$on("$routeChangeStart", function() {
       try { if ($(".ui.modal.visible").length) { $(".ui.modal.visible").modal("hide"); } } catch (e) {}
     });
+    // Android app (android/, MH4U Quest Notebook): quests only; the pages that need Citra or the PC are not offered
+    $rootScope.mobile = !!window.MH4U_MOBILE;
+    if ($rootScope.mobile) {
+      $(document.body).addClass("mh4u-mobile");
+      $rootScope.$on("$routeChangeStart", function(e, next) {
+        var r = next && next.$$route && next.$$route.originalPath;
+        if (r && /^\/(game|base|settings|palico_editor)/.test(r)) { e.preventDefault(); window.location.hash = "#/library"; }
+      });
+    }
     gui.Window.get().on("new-win-policy", function(frame, url, policy) {
       policy.forceNewWindow();
     });

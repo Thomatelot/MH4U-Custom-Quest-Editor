@@ -53,6 +53,7 @@
       s.romfs_dir = us.get("romfs_dir");
       s.base_tid = us.get("base_title_id") || "";
       s.tid = $basegame.titleId(s.romfs.ok ? s.romfs.romfs : null);
+      s.auto_targets = $basegame.targets(s.romfs.ok ? s.romfs.romfs : null, true).map(function(t) { return t.id + " \u2014 " + t.region; }).join(", ");
       s.tids = $basegame.TITLES;
       $basegame.reload();
     };

@@ -1,11 +1,13 @@
 """
 Serves the editor (../../source) to a normal browser for the UI tests and the screenshots.
 
-    python tests/ui/serve.py <folder with quest1..quest5 and otomo1> [port] [--romfs <romfs folder>]
+    python tests/ui/serve.py <folder with quest1..quest5 and otomo1> [port] [--romfs <romfs folder>] [--region us]
 
 shim.js (loaded first by the test scripts) stands in for NW.js: a small in-memory file system that
 starts with the game files of the folder, placed where Citra keeps them (and, with --romfs, the game's
-loc/data/quest00.arc and quest01.arc where Citra's "Dump RomFS" puts them). Nothing is written to disk.
+loc/data/quest00.arc and quest01.arc where Citra's "Dump RomFS" puts them). With --region us, the files
+are placed as the North American game has them (extdata 00001263, title 0004000000126300).
+Nothing is written to disk.
 """
 import http.server
 import io
@@ -23,10 +25,15 @@ if "--romfs" in ARGS:
     i = ARGS.index("--romfs")
     ROMFS = os.path.abspath(ARGS[i + 1])
     del ARGS[i:i + 2]
+US = False
+if "--region" in ARGS:
+    i = ARGS.index("--region")
+    US = ARGS[i + 1].lower() in ("us", "usa")
+    del ARGS[i:i + 2]
 FIX = os.path.abspath(ARGS[0]) if len(ARGS) > 0 else None
 PORT = int(ARGS[1]) if len(ARGS) > 1 else 8765
-DUMP = "/appdata/Citra/dump/romfs/0004000000126100/loc/data/"
-USER = "/appdata/Citra/sdmc/Nintendo 3DS/" + "0" * 32 + "/" + "0" * 32 + "/extdata/00000000/00001261/user/"
+DUMP = "/appdata/Citra/dump/romfs/000400000012%s00/loc/data/" % ("63" if US else "61")
+USER = "/appdata/Citra/sdmc/Nintendo 3DS/" + "0" * 32 + "/" + "0" * 32 + "/extdata/00000000/0000126%s/user/" % ("3" if US else "1")
 GAME_FILES = ["quest1", "quest2", "quest3", "quest4", "quest5", "otomo1"]
 
 # /update-test/<version>/... stands for the GitHub repository in the update test (test_update_ui.py):

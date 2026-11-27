@@ -1,0 +1,29 @@
+/* MH4U Quest Notebook (Android app): the editor's pages on a phone screen */
+body.mh4u-mobile { -webkit-text-size-adjust: 100%; }
+/* the top menu of the editor scrolls sideways instead of being cut */
+body.mh4u-mobile .top.fixed.menu, body.mh4u-mobile .ui.top.menu { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
+body.mh4u-mobile .top.fixed.menu > .item, body.mh4u-mobile .ui.top.menu > .item { flex: 0 0 auto; white-space: nowrap; }
+body.mh4u-mobile .ui.tabular.menu, body.mh4u-mobile .ui.secondary.menu { overflow-x: auto; overflow-y: hidden; flex-wrap: nowrap; }
+body.mh4u-mobile .ui.tabular.menu > .item, body.mh4u-mobile .ui.secondary.menu > .item { flex: 0 0 auto; white-space: nowrap; }
+/* wide tables scroll sideways */
+body.mh4u-mobile .ui.segment { overflow-x: auto; }
+body.mh4u-mobile .ui.modal { width: 96% !important; margin: 0 0 0 -48% !important; }
+body.mh4u-mobile .ui.modal > .content { overflow-x: auto; }
+body.mh4u-mobile #citrapanel h1 { font-size: 1.3em; padding-right: 120px; }
+body.mh4u-mobile #mobilepanel .button { margin-bottom: 6px; }
+/* messages from bridge.js */
+.mh4u-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 90%; z-index: 100000;
+  background: rgba(30, 30, 30, 0.92); color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 14px; transition: opacity 0.6s; }
+.mh4u-toast.bad { background: rgba(160, 20, 20, 0.95); }
+.mh4u-toast.gone { opacity: 0; }
+/* the guide over the editor */
+.mh4u-guide-overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 99999; background: #fff; }
+.mh4u-guide-overlay iframe { position: absolute; left: 0; top: 44px; width: 100%; height: calc(100% - 44px); border: 0; }
+.mh4u-guide-close { position: absolute !important; right: 8px; top: 6px; }
+/* the library: one card per quest instead of table columns */
+body.mh4u-mobile #dragdrop table.ui.table thead { display: none !important; }
+body.mh4u-mobile #dragdrop table.ui.table tbody tr { border-bottom: 1px solid rgba(34, 36, 38, 0.15); padding: 6px 0 !important; }
+body.mh4u-mobile #dragdrop table.ui.table tbody td { border-top: 0 !important; padding: 3px 10px !important; text-align: left !important; }
+body.mh4u-mobile #dragdrop table.ui.table tbody td .button { margin: 2px 2px 2px 0; }
+body.mh4u-mobile #dragdrop h1 .ui.input { display: block; margin-top: 6px; font-size: 0.5em !important; }
+body.mh4u-mobile #dragdrop table.ui.table td.collapsing { white-space: normal !important; width: auto !important; }

@@ -2,10 +2,14 @@
  * $basegame - the game's own quests (Village / Gathering Hall / Arena...), edited as a Citra mod.
  *
  * The quests are read from the user's extracted romfs (loc/data/quest00.arc and quest01.arc), which is
- * never modified. An edited quest is kept as a plain .mib file in "Base_Game_Mod/edits" (next to the
- * Backups folder); "Install in Citra" rebuilds the archive(s) holding edited quests into
- * "Base_Game_Mod/romfs/loc/data" and copies them to Citra's mod folder:
- *     <Citra>/load/mods/<title id>/romfs/loc/data/quest00.arc, quest01.arc
+ * never modified. Some mods ship their own version of these archives under another name
+ * (quesx00.arc, quesx01.arc: same format, the game's program patched to load them): they are read too,
+ * from the romfs folder or from another mod installed in Citra, and a quest found in them is shown as
+ * the mod has it. An edited quest is kept as a plain .mib file in "Base_Game_Mod/edits" (next to the
+ * Backups folder); "Install in Citra" rebuilds every archive holding edited quests into
+ * "Base_Game_Mod/romfs/loc/data", under its own name, and copies them to Citra's mod folder of each
+ * game (Europe and/or USA: their quest archives are identical):
+ *     <Citra>/load/mods/<title id>/romfs/loc/data/quest00.arc, quest01.arc (quesx00.arc, quesx01.arc)
  * A list of the installed files (with their SHA-1) is written next to them, so that "Remove from Citra"
  * deletes exactly those files. A file of another mod found in their place is kept aside and put back.
  *
@@ -19,8 +23,12 @@
     crypto = require("crypto"),
     arcCore = window.MH4UArcCore;
 
-  var ARCS = ["quest00", "quest01"];
+  // the game's archives, then the names some mods give to their own version of them (read last: the
+  // version of a quest found in them is the one shown and edited)
+  var ARCS = ["quest00", "quest01", "quesx00", "quesx01"];
+  var MOD_ARCS = { quesx00: "quest00", quesx01: "quest01" };
   var TITLES = { "0004000000126100": "Europe", "0004000000126300": "USA" };
+  var BOTH = "both";
   var EXTDATA_TITLE = { "00001261": "0004000000126100", "00001263": "0004000000126300" };
   var MANIFEST = "mh4u_quest_editor_mod.json";
 
@@ -45,17 +53,20 @@
   }
   function strip(j) { var c = JSON.parse(JSON.stringify(j)); delete c.raw_header; delete c.raw_quest; return c; }
 
-  /* a folder chosen by the user -> the romfs folder holding loc/data/quest00.arc and quest01.arc */
-  function hasArcs(romfs) {
-    return ARCS.every(function(a) { return isFile(path.join(romfs, "loc", "data", a + ".arc")); });
+  /* a folder chosen by the user -> the romfs folder holding loc/data/quest00.arc and quest01.arc
+     (or a mod's quesx00.arc / quesx01.arc) */
+  function arcsIn(romfs) {
+    return ARCS.filter(function(a) { return isFile(path.join(romfs, "loc", "data", a + ".arc")); });
   }
+  function hasArcs(romfs) { return arcsIn(romfs).length > 0; }
   function findRomfs(dir) {
     var tries, i, kids;
     if (!dir || !isDir(dir)) { return null; }
     tries = [dir, path.join(dir, "romfs")];
     if (path.basename(dir).toLowerCase() === "data" && path.basename(path.dirname(dir)).toLowerCase() === "loc") { tries.push(path.dirname(path.dirname(dir))); }
     if (path.basename(dir).toLowerCase() === "loc") { tries.push(path.dirname(dir)); }
-    kids = listDir(dir).map(function(k) { return path.join(dir, k); }).filter(isDir);   // e.g. Citra's dump/romfs/<title id>
+    // e.g. Citra's dump/romfs/<title id>, or an extraction folder holding EU/romfs and US/romfs
+    kids = listDir(dir).sort().map(function(k) { return path.join(dir, k); }).filter(isDir);
     kids.forEach(function(k) { tries.push(k); tries.push(path.join(k, "romfs")); });
     for (i = 0; i < tries.length; i++) { if (hasArcs(tries[i])) { return path.normalize(tries[i]); } }
     return null;
@@ -107,9 +118,17 @@
       if (isModFolder(r)) { return { ok: false, error: "BASE_ERR_MOD_FOLDER", chosen: chosen, romfs: r }; }
       return { ok: true, romfs: r, auto: !chosen };
     }
-    // { id, region, source: "settings" | "exheader" | "path" | "save" | "default" }
-    function titleId(romfs) {
-      var t = settings.get("base_title_id"), m, st;
+    // the games whose save Citra holds (title IDs)
+    function savedTitles() {
+      var st = null, games, out = [];
+      try { st = $citra.state(); } catch (e) {}
+      games = st && st.detection && st.detection.games ? st.detection.games : (st && st.game ? [st.game] : []);
+      games.forEach(function(g) { var t = EXTDATA_TITLE[g.extdataId]; if (t && out.indexOf(t) < 0) { out.push(t); } });
+      return out.sort();
+    }
+    // the title ID of the game files: { id, region, source: "settings" | "exheader" | "path" | "save" | "default" }
+    function titleId(romfs, automatic) {
+      var t = automatic ? null : settings.get("base_title_id"), m, saved;
       if (t && TITLES[t]) { return { id: t, region: TITLES[t], source: "settings" }; }
       if (romfs) {
         t = titleFromExheader(romfs);
@@ -117,31 +136,84 @@
         m = /0004000000126[13]00/i.exec(romfs);            // Citra's dump/romfs/<title id>
         if (m) { t = m[0].toUpperCase(); return { id: t, region: TITLES[t], source: "path" }; }
       }
-      try { st = $citra.state(); } catch (e) { st = null; }
-      if (st && st.ok && st.game && EXTDATA_TITLE[st.game.extdataId]) { t = EXTDATA_TITLE[st.game.extdataId]; return { id: t, region: TITLES[t], source: "save" }; }
+      saved = savedTitles();
+      if (saved.length) { return { id: saved[0], region: TITLES[saved[0]], source: "save" }; }
       return { id: "0004000000126100", region: TITLES["0004000000126100"], source: "default" };
+    }
+    // the games the mod is made for: [{ id, region, source }]. The quest archives of the European and the
+    // North American game are identical, so the same mod works for both. Automatic choice: the games
+    // whose save is in Citra, else the game of the romfs.
+    function targets(romfs, automatic) {
+      var t = automatic ? null : settings.get("base_title_id"), saved;
+      if (t === BOTH) { return Object.keys(TITLES).sort().map(function(id) { return { id: id, region: TITLES[id], source: "settings" }; }); }
+      if (t && TITLES[t]) { return [{ id: t, region: TITLES[t], source: "settings" }]; }
+      saved = savedTitles();
+      if (saved.length) { return saved.map(function(id) { return { id: id, region: TITLES[id], source: "save" }; }); }
+      return [titleId(romfs, true)];
     }
 
     /* ------------------------------------------------------------ reading the game's quests */
-    function load() {
-      var info = romfsInfo(), arcs = {}, quests = {}, list = [];
-      cache = { info: info, arcs: arcs, quests: quests, list: list, errors: [] };
-      if (!info.ok) { return cache; }
+    // another mod's archive installed in Citra for this game (the game loads it in place of the romfs one);
+    // when this editor's own file is there, the other mod's file it kept aside
+    function otherModFile(tid, a) {
+      var dir = null, rel = "romfs/loc/data/" + a + ".arc", p, m, mine, save;
+      try { dir = citraModDir(tid); } catch (e) {}
+      if (!dir) { return null; }
+      p = path.join(dir, rel); save = path.join(replacedDir(tid), rel);
+      m = readManifest(dir);
+      mine = m ? (m.files || []).filter(function(f) { return f.rel === rel; })[0] : null;
+      if (mine && isFile(p) && sha1(fs.readFileSync(p)) === mine.sha1) { return isFile(save) ? { path: save, origin: "mod", titleId: tid } : null; }
+      return isFile(p) ? { path: p, origin: "mod", titleId: tid } : null;
+    }
+    // where each archive can be read from, best first: { quest01: [{ path, origin: "mod" | "romfs" }], ... }
+    function sources(info) {
+      var out = {}, tids = targets(info.romfs).map(function(t) { return t.id; });
       ARCS.forEach(function(a) {
-        var p = path.join(info.romfs, "loc", "data", a + ".arc"), parsed;
-        try {
-          parsed = arcCore.parse(fs.readFileSync(p));
-        } catch (e) {
-          cache.errors.push(a + ".arc: " + e.message);
-          return;
-        }
+        var list = [], p = path.join(info.romfs, "loc", "data", a + ".arc");
+        tids.forEach(function(tid) {
+          var f = otherModFile(tid, a);
+          if (f && !list.some(function(x) { return x.path === f.path; })) { list.push(f); }
+        });
+        if (isFile(p)) { list.push({ path: p, origin: "romfs" }); }
+        if (list.length) { out[a] = list; }
+      });
+      return out;
+    }
+    function load() {
+      var info = romfsInfo(), arcs = {}, quests = {}, list = [], src;
+      cache = { info: info, arcs: arcs, quests: quests, list: list, errors: [], sources: {} };
+      if (!info.ok) { return cache; }
+      src = sources(info);
+      ARCS.forEach(function(a) {
+        var parsed = null, fromMod;
+        (src[a] || []).some(function(f) {
+          try {
+            parsed = arcCore.parse(fs.readFileSync(f.path));
+            cache.sources[a] = f;
+            return true;
+          } catch (e) {
+            cache.errors.push(a + ".arc (" + f.path + "): " + e.message);
+            return false;
+          }
+        });
+        if (!parsed) { return; }
         arcs[a] = parsed;
+        fromMod = !!MOD_ARCS[a] || cache.sources[a].origin === "mod";
         parsed.entries.forEach(function(e) {
-          var id = arcCore.questIdOf(e), q;
+          var id = arcCore.questIdOf(e), q, mib;
           if (id === null) { return; }
           q = quests[id];
-          if (q) { q.arcs.push(a); q.entries[a] = e.name; return; }
-          q = quests[id] = { id: id, arcs: [a], entries: {}, mib: null };
+          if (q) {
+            q.arcs.push(a); q.entries[a] = e.name;
+            if (fromMod) { q.mod = true; }
+            // the version of a mod's archive is the one the game loads
+            if (MOD_ARCS[a]) {
+              mib = binary(arcCore.data(e));
+              if (mib !== q.mib) { q.vanilla = q.vanilla || q.mib; q.mib = mib; q.modded = true; }
+            }
+            return;
+          }
+          q = quests[id] = { id: id, arcs: [a], entries: {}, mib: null, modded: false, mod: fromMod };
           q.entries[a] = e.name;
           q.mib = binary(arcCore.data(e));
           list.push(q);
@@ -149,7 +221,7 @@
       });
       list.sort(function(x, y) { return x.id - y.id; });
       list.forEach(function(q) { q.json = describe(q.mib); });
-      if (!list.length && !cache.errors.length) { cache.errors.push("no quest found in quest00.arc / quest01.arc"); }
+      if (!list.length && !cache.errors.length) { cache.errors.push("no quest found in " + ARCS.join(".arc / ") + ".arc"); }
       cache.info.ok = cache.info.ok && list.length > 0;
       return cache;
     }
@@ -210,7 +282,7 @@
       if (!c.info.ok) { throw new Error("the game's files (romfs) were not found"); }
       ARCS.forEach(function(a) {
         var arc = c.arcs[a], reps = {}, n = 0, out = path.join(outDir(), a + ".arc"), buf;
-        if (!arc) { return; }
+        if (!arc) { try { fs.unlinkSync(out); } catch (e) {} return; }
         ids.forEach(function(id) {
           var q = c.quests[id];
           if (!q) { if (skipped.indexOf(id) < 0) { skipped.push(id); } return; }
@@ -228,33 +300,38 @@
 
     function citraModDir(tid) {
       var u = $citra.citraUserDir();
-      return u ? path.join(u, "load", "mods", tid || titleId(ensure().info.romfs).id) : null;
+      return u ? path.join(u, "load", "mods", tid || targets(ensure().info.romfs)[0].id) : null;
     }
     function readManifest(dir) {
       try { return JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), "utf8")); } catch (e) { return null; }
     }
     function replacedDir(tid) { return path.join(workDir(), "replaced", tid); }
 
-    // { citra: bool, dir, installed: bool, upToDate: bool, files, changed: [files modified since] }
+    // { citra: bool, dir, installed: bool, upToDate: bool, files, changed: [files modified since], targets: [one per game] }
     function installState() {
-      var c = ensure(), tid = titleId(c.info.romfs).id, dir = citraModDir(tid), m, sig = editsSignature(), changed = [];
-      if (!dir) { return { citra: false, titleId: tid, edited: editedIds().length }; }
-      m = readManifest(dir);
-      if (m) {
-        (m.files || []).forEach(function(f) {
-          var p = path.join(dir, f.rel);
-          if (!isFile(p) || sha1(fs.readFileSync(p)) !== f.sha1) { changed.push(f.rel); }
-        });
-      }
-      return { citra: true, dir: dir, titleId: tid, installed: !!m, files: m ? m.files : [], changed: changed,
-        upToDate: !!m && !changed.length && (m.signature || "") === sig, edited: editedIds().length, when: m && m.installed };
+      var c = ensure(), tg = targets(c.info.romfs), sig = editsSignature(), u = null, per;
+      try { u = $citra.citraUserDir(); } catch (e) {}
+      if (!u) { return { citra: false, titleId: tg[0].id, targets: tg, edited: editedIds().length }; }
+      per = tg.map(function(t) {
+        var dir = citraModDir(t.id), m = readManifest(dir), changed = [];
+        if (m) {
+          (m.files || []).forEach(function(f) {
+            var p = path.join(dir, f.rel);
+            if (!isFile(p) || sha1(fs.readFileSync(p)) !== f.sha1) { changed.push(f.rel); }
+          });
+        }
+        return { id: t.id, region: t.region, source: t.source, dir: dir, installed: !!m, files: m ? m.files : [], changed: changed,
+          upToDate: !!m && !changed.length && (m.signature || "") === sig, when: m && m.installed };
+      });
+      return { citra: true, dir: per[0].dir, titleId: per[0].id, targets: per,
+        installed: per.some(function(t) { return t.installed; }),
+        upToDate: per.every(function(t) { return t.upToDate; }),
+        changed: [].concat.apply([], per.map(function(t) { return t.changed.map(function(r) { return t.id + "/" + r; }); })),
+        files: per[0].files, edited: editedIds().length, when: per[0].when };
     }
 
-    function install() {
-      var c = ensure(), tid = titleId(c.info.romfs).id, dir = citraModDir(tid), b, m, keep = {}, out = [], aside = [];
-      if (!dir) { throw new Error("Citra's folder was not found (Settings > Citra folder)"); }
-      b = build();
-      if (!b.files.length) { return uninstall(); }
+    function installFor(tid, b) {
+      var dir = citraModDir(tid), m, keep = {}, out = [], aside = [];
       m = readManifest(dir) || { files: [] };
       (m.files || []).forEach(function(f) { keep[f.rel] = f; });
       b.files.forEach(function(f) {
@@ -264,7 +341,7 @@
         if (isFile(target) && !(mine && sha1(fs.readFileSync(target)) === mine.sha1) && !isFile(save)) {
           mkdirp(path.dirname(save));
           fs.writeFileSync(save, fs.readFileSync(target));
-          aside.push(f.rel);
+          aside.push(tid + "/" + f.rel);
         }
         writeSafe(target, fs.readFileSync(f.path));
         out.push({ rel: f.rel, size: f.size, sha1: f.sha1, edits: f.edits });
@@ -276,7 +353,28 @@
         editor: "MH4U Quest Editor", note: "Files written by the editor (Base game quests). 'Remove from Citra' deletes them.",
         version: $config.versionString, installed: new Date().toString(), titleId: tid, signature: b.signature, files: out
       }, null, 2));
-      return { installed: true, dir: dir, titleId: tid, files: out, aside: aside, skipped: b.skipped };
+      return { titleId: tid, region: TITLES[tid], dir: dir, files: out, aside: aside };
+    }
+    // installs the mod for every game of targets(); the games not chosen any more lose it
+    function install() {
+      var c = ensure(), tg = targets(c.info.romfs), u = $citra.citraUserDir(), b, per, ids;
+      if (!u) { throw new Error("Citra's folder was not found (Settings > Citra folder)"); }
+      b = build();
+      if (!b.files.length) { return uninstall(); }
+      ids = tg.map(function(t) { return t.id; });
+      per = ids.map(function(tid) { return installFor(tid, b); });
+      Object.keys(TITLES).forEach(function(tid) {
+        var dir, m;
+        if (ids.indexOf(tid) >= 0) { return; }
+        dir = path.join(u, "load", "mods", tid); m = readManifest(dir);
+        if (!m) { return; }
+        (m.files || []).forEach(function(f) { removeInstalled(dir, tid, f); });
+        try { fs.unlinkSync(path.join(dir, MANIFEST)); } catch (e) {}
+        removeEmptyDirs(dir, path.join(u, "load", "mods"));
+      });
+      return { installed: true, dir: per[0].dir, titleId: per[0].titleId, targets: per, files: b.files.map(function(f) {
+        return { rel: f.rel, size: f.size, sha1: f.sha1, edits: f.edits };
+      }), aside: [].concat.apply([], per.map(function(p) { return p.aside; })), skipped: b.skipped };
     }
     function removeInstalled(dir, tid, f) {
       var p = path.join(dir, f.rel), save = path.join(replacedDir(tid), f.rel), changed = false;
@@ -315,6 +413,9 @@
     return {
       ARCS: ARCS,
       TITLES: TITLES,
+      BOTH: BOTH,
+      targets: targets,
+      savedTitles: savedTitles,
       load: load,
       state: ensure,
       reload: load,

@@ -128,3 +128,9 @@ html, body, #viewport, .ui.modal, .xt-ov, .xt-box, .xt-ov *, .xt-box *, .ui.moda
 .upd-notes { white-space: pre-wrap; font-family: inherit; font-size: 0.95em; margin: 2px 0 0; max-height: 220px; overflow-y: auto; }
 .mt-block { margin-bottom: 12px; }
 #basegame .base-mod { margin-top: 10px; padding-top: 8px; border-top: 1px solid #eee; }
+
+/* Android app (android/, MH4U Quest Notebook): the parts that need Citra or the PC are hidden there */
+.mobile-only, .mobile-only-inline { display: none !important; }
+body.mh4u-mobile .mobile-only { display: block !important; }
+body.mh4u-mobile .mobile-only-inline { display: inline-block !important; }
+body.mh4u-mobile .desktop-only, body.mh4u-mobile .desktop-only-inline { display: none !important; }

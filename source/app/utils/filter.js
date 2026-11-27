@@ -14,7 +14,7 @@
     }
   }), v1.filter("strip_c", function() {
     return function(v1) {
-      return v1 ? v1.replace("[C] ", "") : "undefined"
+      return v1 ? v1.replace("[C] ", "") : ""
     }
   }), v1.filter("qid_rank", function() {
     return function(v1) {
